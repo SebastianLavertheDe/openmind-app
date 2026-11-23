@@ -25,6 +25,19 @@
   right: 0;
 }
 
+/* 管理对话框内嵌同一个管理器时没有设置页的锚点容器，
+   悬浮定位会压到对话框头部，回退为流内首行右对齐。 */
+.skill-library-management-body .skills-page--embedded > .skills-source-picker-toggle {
+  position: static;
+  align-self: flex-end;
+}
+
+/* 弹窗按两栏显示时限制目录/详情高度：设置页公式以整页为基准，
+   在弹窗里会超出可视高度；上限 640px 保证默认卡片加两栏一屏放下。 */
+.skill-library-management-body .skills-page--embedded .skills-layout[data-layout="split"] {
+  height: min(max(440px, calc(100vh - 320px)), 640px);
+}
+
 .skills-page-header {
   display: flex;
   align-items: flex-start;
