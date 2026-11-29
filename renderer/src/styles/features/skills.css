@@ -65,6 +65,12 @@
   grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
 }
 
+.skills-layout[data-layout="detail"] {
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+}
+
 .skills-layout[data-layout="stacked"] {
   height: auto;
   flex-basis: auto;

@@ -68,11 +68,11 @@ export type SkillsPageProps = { skills: SkillDefinition[]; providers?: ProviderC
 export function SkillsPage(props: SkillsPageProps) {
   if (!window.openmind.listSkillLibrary) return <InstalledSkillsManager {...props} />;
   return <SkillLibraryPage providers={props.providers || []} initialMode={props.initialMode} storageScope={props.storageScope || "default"} initialSourcePickerOpen={props.initialSourcePickerOpen} initialManagementSkillId={props.initialSkillId} onUseSkill={props.onUseSkill} onConfigure={props.onConfigure} onCatalogChange={props.onAvailabilityChange}
-    renderManagement={id => <InstalledSkillsManager {...props} initialSkillId={id} initialSourcePickerOpen={false} />}
+    renderManagement={id => <InstalledSkillsManager {...props} initialSkillId={id} scopedSkillId={id} initialSourcePickerOpen={false} />}
     renderImport={(done, close) => <SkillSourcePicker open onToggle={close} onInstalled={async () => { await props.onInstallationChange?.(); await props.onAvailabilityChange?.(); await done(); }} />} />;
 }
 
-export function InstalledSkillsManager({ initialSkillId, embedded = false, initialSourcePickerOpen = false, onInstallationChange, onAvailabilityChange }: { skills: SkillDefinition[]; initialSkillId?: string; embedded?: boolean; initialSourcePickerOpen?: boolean; onInstallationChange?(): Promise<unknown> | unknown; onAvailabilityChange?(): Promise<unknown> | unknown }) {
+export function InstalledSkillsManager({ initialSkillId, scopedSkillId, embedded = false, initialSourcePickerOpen = false, onInstallationChange, onAvailabilityChange }: { skills: SkillDefinition[]; initialSkillId?: string; scopedSkillId?: string; embedded?: boolean; initialSourcePickerOpen?: boolean; onInstallationChange?(): Promise<unknown> | unknown; onAvailabilityChange?(): Promise<unknown> | unknown }) {
   const locale = useLocale();
   const [installed, setInstalled] = useState<InstalledSkillView[]>([]);
   const [installedInspections, setInstalledInspections] = useState<Record<string, SkillPackageInspectionView>>({});
@@ -96,13 +96,16 @@ export function InstalledSkillsManager({ initialSkillId, embedded = false, initi
   const load = useCallback(async (showLoading = true, preferredSkillId?: string) => {
     if (showLoading) setLoading(true);
     try {
-      const [nextInstalled, runHistoryResult, nextSources] = await Promise.all([
+      const [catalog, runHistoryResult, nextSources] = await Promise.all([
         window.openmind.listInstalledSkills(),
         window.openmind.listSkillRuns()
           .then((nextRuns) => ({ nextRuns, unavailable: false }))
           .catch(() => ({ nextRuns: [] as BrokerRunRecord[], unavailable: true })),
         window.openmind.listSources().catch(() => [])
       ]);
+      const nextInstalled = scopedSkillId
+        ? catalog.filter(record => record.key === scopedSkillId || record.id === scopedSkillId)
+        : catalog;
       const inspectedInstalled = await Promise.all(nextInstalled.map(async (record) => {
         try {
           const inspection = record.inspection !== undefined
@@ -126,7 +129,7 @@ export function InstalledSkillsManager({ initialSkillId, embedded = false, initi
       setSelectedId((current) => {
         const nextItems = buildItems(nextInstalled, nextInstalledInspections);
         if (nextItems.some((item) => item.id === current)) return current;
-        const requested = nextItems.find((item) => item.kind === "installed" && item.record.id === (preferredSkillId || initialSkillId));
+        const requested = nextItems.find((item) => item.record.key === (preferredSkillId || initialSkillId) || item.record.id === (preferredSkillId || initialSkillId));
         return requested?.id || nextItems[0]?.id || "";
       });
     } catch (cause) {
@@ -134,7 +137,7 @@ export function InstalledSkillsManager({ initialSkillId, embedded = false, initi
     } finally {
       if (showLoading) setLoading(false);
     }
-  }, [initialSkillId]);
+  }, [initialSkillId, scopedSkillId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -311,20 +314,20 @@ export function InstalledSkillsManager({ initialSkillId, embedded = false, initi
 
   return (
     <div className={`feature-page skills-page${embedded ? " skills-page--embedded" : ""}`}>
-      {!embedded ? <header className="skills-page-header">
+      {!embedded && !scopedSkillId ? <header className="skills-page-header">
         <div><span className="eyebrow">{m.eyebrow}</span><h1>{m.title}</h1><p>{m.description}</p></div>
       </header> : null}
 
-      <DefaultSkillsToggle onChange={async () => {
+      {!scopedSkillId ? <DefaultSkillsToggle onChange={async () => {
         await load(false);
         notifyInstalledSkillCatalogChanged();
         await onInstallationChange?.();
         await onAvailabilityChange?.();
-      }} />
+      }} /> : null}
       {error ? <p className="skills-error" role="alert">{error}</p> : null}
-      {sourcePickerApiAvailable ? <SkillSourcePicker open={sourcePickerOpen} onToggle={() => setSourcePickerOpen((open) => !open)} onInstalled={onSourceInstalled} /> : null}
-      <section ref={skillsLayout.ref} className="skills-layout" data-layout={skillsLayout.mode}>
-        <aside className="workspace-card skills-catalog">
+      {!scopedSkillId && sourcePickerApiAvailable ? <SkillSourcePicker open={sourcePickerOpen} onToggle={() => setSourcePickerOpen((open) => !open)} onInstalled={onSourceInstalled} /> : null}
+      <section ref={skillsLayout.ref} className="skills-layout" data-layout={scopedSkillId ? "detail" : skillsLayout.mode}>
+        {!scopedSkillId ? <aside className="workspace-card skills-catalog">
           <header className="skills-catalog-header">
             <SearchInput className="skills-search" variant="quiet"
                 clearAction={query ? { label: m.clearSearch, onClear: () => setQuery("") } : undefined}
@@ -361,10 +364,10 @@ export function InstalledSkillsManager({ initialSkillId, embedded = false, initi
               />;
             })}
           </div>
-        </aside>
+        </aside> : null}
 
         <section ref={detailRef} className="workspace-card skills-detail">
-          {!selected || !selectedSummary ? <div className="skills-detail-empty"><Package size={24} aria-hidden /><p>{m.detailEmpty}</p></div> : <div key={selected.id} className="skills-detail-content" data-skill-detail-id={selected.id}>
+          {!selected || !selectedSummary ? <div className="skills-detail-empty"><Package size={24} aria-hidden /><p>{scopedSkillId ? messages.skillLibrary.errors.missing : m.detailEmpty}</p></div> : <div key={selected.id} className="skills-detail-content" data-skill-detail-id={selected.id}>
             <header className="skills-detail-header">
               <div className="skills-detail-title">
                 <div><span className="eyebrow">{kindLabel(selectedSummary.kind)}</span><h2>{selectedSummary.title}</h2><p>{selectedSummary.description || selectedSummary.id}</p></div>

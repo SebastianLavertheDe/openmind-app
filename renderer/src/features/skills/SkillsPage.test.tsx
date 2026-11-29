@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopApi, InstalledSkillView, SkillDefinition, SkillPackageInspectionView, SkillSourceInspectionView, SourceDefinition } from "@shared/contracts";
 import { BrokerRunRecordSchema, EXECUTION_SCHEMA_VERSION } from "@shared/execution-contracts";
-import { SkillsPage } from "./SkillsPage";
+import { InstalledSkillsManager, SkillsPage } from "./SkillsPage";
 import { INSTALLED_SKILL_CATALOG_CHANGED_EVENT } from "../../installed-skill-events";
 
 vi.mock("../../feedback-context", () => ({ useFeedback: () => ({ confirm: async () => true, notify: vi.fn() }) }));
@@ -97,6 +97,34 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("SkillsPage", () => {
+  it("limits card management to its package key and hides global controls", async () => {
+    const unrelated = { ...installedSkill, key: "other/demo-skill", publisherId: "other" };
+    const inspectInstalledSkill = vi.fn(async () => inspection);
+    window.openmind = makeApi({
+      listInstalledSkills: async () => [unrelated, installedSkill],
+      inspectInstalledSkill,
+      inspectSkillSource: vi.fn(),
+      installSkillSource: vi.fn()
+    });
+    render(<InstalledSkillsManager skills={skills} embedded scopedSkillId={installedSkill.key} />);
+
+    expect(await screen.findByRole("heading", { name: "Demo Skill" })).toBeTruthy();
+    expect(inspectInstalledSkill).toHaveBeenCalledTimes(1);
+    expect(inspectInstalledSkill).toHaveBeenCalledWith(installedSkill.key, digest);
+    expect(screen.queryByRole("searchbox", { name: "搜索 Skills" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "添加其他来源" })).toBeNull();
+    expect(screen.queryByText("准备内置 Skills")).toBeNull();
+    expect(screen.getByText("demo-run-1", { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "启用 Demo Skill 的后续使用" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "启用 Demo Skill 的后续使用" }).getAttribute("aria-checked")).toBe("false"));
+  });
+
+  it("does not show an unrelated Skill when the requested package is missing", async () => {
+    render(<InstalledSkillsManager skills={skills} embedded scopedSkillId="local/missing" />);
+    expect(await screen.findByText("技能不存在或已被移除。")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Demo Skill" })).toBeNull();
+  });
+
   it("uses catalog diagnostics without requesting each installed package again", async () => {
     const inspectInstalledSkill = vi.fn(async () => inspection);
     renderPage({ listInstalledSkills: async () => [{ ...installedSkill, inspection }], inspectInstalledSkill });

@@ -26,6 +26,23 @@ function document() { return AuthoredSkillSchema.parse({ id: "1375bbe7-b4b7-4fbe
 function page(use = vi.fn()) { return render(<FeedbackProvider><SkillLibraryPage storageScope="fixture" providers={[]} onUseSkill={use} renderManagement={() => null} renderImport={() => null} /></FeedbackProvider>); }
 
 describe("Skill library product flows", () => {
+  it.each([undefined, "skills/report/SKILL.md"])("opens card management for the exact package (%s) and keeps global management separate", async entrypoint => {
+    const user = userEvent.setup();
+    entries[0] = entry({ installed: true, enabled: true, key: "openmind-library/report", digest, entrypoint });
+    const renderManagement = vi.fn(() => null);
+    render(<FeedbackProvider><SkillLibraryPage storageScope="fixture" providers={[]} renderManagement={renderManagement} renderImport={() => null} /></FeedbackProvider>);
+    await user.click(await screen.findByRole("button", { name: "Research report" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Research report" })).getByRole("button", { name: "Installation and sources" }));
+    expect(renderManagement).toHaveBeenLastCalledWith("openmind-library/report");
+    expect(screen.getByRole("dialog", { name: "Research report" })).toBeTruthy();
+    await user.click(within(screen.getByRole("dialog", { name: "Research report" })).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "My skills" }));
+    await user.click(screen.getByRole("button", { name: "Installation and sources" }));
+    expect(renderManagement).toHaveBeenLastCalledWith(undefined);
+    expect(screen.getByRole("dialog", { name: "Installation and sources" })).toBeTruthy();
+  });
+
   it("keeps shared repository cards distinct when selecting a Skill", async () => {
     const use = vi.fn();
     entries = ["first", "second"].map(id => entry({ id, skillId: id, title: `${id} original`,
