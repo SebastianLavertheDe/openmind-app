@@ -168,8 +168,6 @@ describe("SettingsPage", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText(messages.settings.saveStatus.saved)).toBeNull();
     expect(getDailyBriefPreferences).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("tab", { name: messages.rss.topicRules })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: messages.rss.topicPrompt })).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: messages.rss.summaryInstructions }), { target: { value: "A draft summary prompt" } });
     openCategory("RSS 源");
     const confirmation = await screen.findByRole("alertdialog");
@@ -185,7 +183,7 @@ describe("SettingsPage", () => {
     expect(instructions).not.toBe(screen.getByRole("textbox", { name: messages.rss.summaryInstructions }));
   });
 
-  it("requires a content folder before reading summary and topic preferences", async () => {
+  it("requires a content folder before reading summary preferences", async () => {
     const getDailyBriefPreferences = vi.fn();
     window.openmind = makeApi({ getPreferences: async () => ({ ...defaultPrefs, openmindRoot: "" }), getDailyBriefPreferences });
     renderSettings(); await screen.findByRole("heading", { name: "常规" });

@@ -100,10 +100,6 @@ class BatchBRuntimeOverlayTests(unittest.TestCase):
                 "from src.ai import shared_analysis, shared_translation; import src.ai_client as c; "
                 "assert '_shared' not in c.__file__",
             ),
-            (
-                [SKILLS_ROOT / "daily-topic-selector" / "scripts"],
-                "import ai_client as c; assert '_shared' not in c.__file__",
-            ),
         ]
         for paths, code in cases:
             result = self.run_code(code, *(str(path) for path in paths))
@@ -122,7 +118,6 @@ class BatchBRuntimeOverlayTests(unittest.TestCase):
         cases = [
             ("src.ai_client", ["daily-article-summarizer"]),
             ("src.ai_client", ["rss-article-saver"]),
-            ("ai_client", ["daily-topic-selector/scripts"]),
         ]
         for module, paths in cases:
             result = self.run_code(

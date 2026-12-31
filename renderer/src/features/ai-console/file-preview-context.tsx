@@ -41,6 +41,5 @@ function knownContentPath(value: string): string {
   const normalized = value.replaceAll("\\", "/");
   if (normalized.includes("/")) return value;
   if (/^\d{8}_daily_summary\.md$/i.test(normalized)) return `openmind/daily-summary/${normalized}`;
-  if (/^\d{8}_daily_topic\.md$/i.test(normalized)) return `openmind/daily-topic/${normalized}`;
   return value;
 }

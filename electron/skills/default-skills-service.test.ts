@@ -10,6 +10,9 @@ import type { SkillSourceService } from "./skill-source-service";
 import { DefaultSkillsService } from "./default-skills-service";
 import { installBuiltinDefault, removeManagedWikiGenerator } from "./builtin-default-packages";
 import { SkillLibraryService } from "./skill-library-service";
+import { InstalledSkillSourceRepository } from "./installed-skill-source-repository";
+import { AutomationRepository } from "../automation/automation-repository";
+import { migrateBuiltinPackages } from "./builtin-package-migration";
 
 const roots: string[] = [];
 const bundle = path.resolve(__dirname, "../../.build/skill-library");
@@ -27,7 +30,7 @@ function harness() {
     const manifest = JSON.parse(fs.readFileSync(path.join(source, "openmind.skill.yaml"), "utf8"));
     manifest.id = id; manifest.publisher = { id: "cctools", displayName: "cctools" };
     fs.writeFileSync(path.join(source, "openmind.skill.yaml"), JSON.stringify(manifest));
-    return packages.install(source, { sourceType: "git", sourceLocator: locator });
+    return packages.install(source, { sourceType: "git", sourceLocator: locator, sourcePackageRef: id, sourceRevision: "a".repeat(40) });
   };
   return { root, content, paths, packages, sources, automation, service, legacy };
 }
@@ -47,6 +50,26 @@ describe("built-in defaults", () => {
     expect(current.key).toBe("openmind-library/rss-article-saver"); expect(h.packages.getInstalled(old.key)).toBeUndefined(); expect(h.packages.isEnabled(current)).toBe(false);
     expect(installBuiltinDefault(h.packages, old.id, bundle)).toEqual(current);
     expect(fs.readdirSync(h.paths.migrations).length).toBeGreaterThan(0);
+  });
+  it("keeps an official Git topic import with the same id as the retired built-in", () => {
+    const h = harness();
+    const topic = h.legacy("daily-topic-selector");
+    const rss = h.legacy("rss-article-saver");
+    const automation = new AutomationRepository(h.paths);
+    automation.setDefaultRulesEnabled(true);
+    // Early manual whole-repository imports wrote this same receipt as the default installer.
+    new InstalledSkillSourceRepository(h.paths.skills).replace({
+      schemaVersion: 1, sourceType: "git", sourceLocator: OPENMIND_SKILLS_REPO_URL,
+      sourceRevision: topic.sourceRevision, installedAt: new Date().toISOString(),
+      packages: [topic, rss].map(record => ({
+        packageRef: record.sourcePackageRef!, key: record.key, id: record.id, version: record.version, digest: record.digest
+      }))
+    });
+    migrateBuiltinPackages(h.content, h.packages, bundle);
+    const reloaded = new SkillPackageService(h.paths);
+    expect(reloaded.getInstalledById(topic.id)).toEqual(topic);
+    expect(reloaded.isEnabled(topic)).toBe(true);
+    expect(reloaded.listInstalledRunnableViews().map(record => record.id)).toContain(topic.id);
   });
   it.each(["rss-article-saver", "reddit-fetcher", "x-following-fetcher"])("admits a synced Windows %s package from the current content root", id => {
     const h = harness();

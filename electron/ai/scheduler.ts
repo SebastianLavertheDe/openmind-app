@@ -37,6 +37,7 @@ import { prewarmProviderSession, recoverInterruptedRuns } from "./scheduler-life
 import { titleFromPrompt } from "./scheduler-prompts";
 import { matchesSemverRange } from "../../shared/skill-manifest-schema";
 import { WorkflowResumeRequestSchema, type BrokerRunEvent, type BrokerRunEventsQuery, type BrokerRunRecord, type WorkflowResumeRequest, type WorkflowRunRecord } from "../../shared/execution-contracts";
+import type { GenerateDailyBriefInput } from "../../shared/rss-contracts";
 import type { AutomationRule, AutomationRuleInput, AutomationRunRecord, AutomationScheduleSnapshot } from "../../shared/automation-contracts";
 import { buildAppPaths, resolveSkillStoreRoot } from "../paths/app-paths-service";
 import { SkillPackageService } from "../skills/skill-package-service";
@@ -257,8 +258,7 @@ export class RunScheduler {
   runRss(input: import("../../shared/rss-contracts").RssRunInput): BrokerRunRecord {
     return this.skillTools.submitRun({ skillId: "rss-article-saver", inputs: { date: input.date || new Date().toLocaleDateString("sv-SE").replace(/-/g, ""), mode: input.mode, sourceId: input.sourceId || "" }, trigger: { type: "manual" }, providerBindings: {}, externalExportBindingIds: [], rootGeneration: this.rootGeneration });
   }
-  runDailyBrief(input: { date: string; topics?: boolean }): BrokerRunRecord {
-    if (input.topics) throw new Error("每日选题功能已退役。");
+  runDailyBrief(input: GenerateDailyBriefInput): BrokerRunRecord {
     return this.skillTools.submitRun({ skillId: "daily-article-summarizer", inputs: { date: input.date }, trigger: { type: "manual" }, providerBindings: {}, externalExportBindingIds: [], rootGeneration: this.rootGeneration });
   }
   getSkillRun(runId: string): BrokerRunRecord { return this.skillTools.getRun(runId); }

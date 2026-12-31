@@ -37,7 +37,7 @@ export {
 import type { ProvidersYamlInput, ProvidersYamlView } from "./providers-yaml";
 import type { BrokerRunEvent, BrokerRunRecord, RunArtifact, WorkflowRunRecord, WorkflowResumeRequest } from "./execution-contracts";
 import type { AutomationRule, AutomationRuleInput, AutomationRunRecord, AutomationScheduleSnapshot } from "./automation-contracts";
-import type { RssDocument, RssDocumentView, RssDetection, RssSourceInput, RssSourcePatch, RssRunInput, RssEntriesQuery, RssEntriesPage, RssRunsQuery, RssRunsPage, RssRunEventsQuery, RssRunEventsPage } from "./rss-contracts";
+import type { GenerateDailyBriefInput, RssDocument, RssDocumentView, RssDetection, RssSourceInput, RssSourcePatch, RssRunInput, RssEntriesQuery, RssEntriesPage, RssRunsQuery, RssRunsPage, RssRunEventsQuery, RssRunEventsPage } from "./rss-contracts";
 import type { DailyBriefPreferences, SaveDailyBriefPreferences } from "./daily-brief-preferences";
 import { RuntimeTargetSchema } from "./runtime-targets";
 
@@ -658,7 +658,7 @@ export interface AppOverview {
   recent: Array<Record<string, unknown>>;
 }
 
-export const ContentKindSchema = z.enum(["article", "post", "summary", "topic", "reddit", "html", "unknown"]);
+export const ContentKindSchema = z.enum(["article", "post", "summary", "reddit", "html", "unknown"]);
 export type ContentKind = z.infer<typeof ContentKindSchema>;
 
 export const SourceKindSchema = z.enum(["rss", "web", "x", "reddit", "manual", "api"]);
@@ -1067,7 +1067,7 @@ export interface DesktopApi {
   runRss(input: RssRunInput): Promise<BrokerRunRecord>;
   getDailyBriefPreferences(): Promise<DailyBriefPreferences>;
   saveDailyBriefPreferences(input: SaveDailyBriefPreferences): Promise<DailyBriefPreferences>;
-  generateDailyBrief(input: { date: string; topics?: false }): Promise<BrokerRunRecord>;
+  generateDailyBrief(input: GenerateDailyBriefInput): Promise<BrokerRunRecord>;
   updateSource(id: string, patch: SourcePatch): Promise<SourceDefinition>;
   removeRedditSource(input: RemoveRedditSourceInput): Promise<void>;
   addRssSource(input: AddRssSourceInput): Promise<SourceDefinition>;

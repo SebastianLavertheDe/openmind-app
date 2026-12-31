@@ -33,18 +33,6 @@ const skillCatalog: InstalledRunnableSkillView[] = [
     enabled: true
   },
   {
-    key: "openmind/daily-topic-selector",
-    id: "daily-topic-selector",
-    publisherId: "openmind",
-    version: "1.0.0",
-    digest: "c".repeat(64),
-    kind: "process",
-    title: "每日选题",
-    description: "为新增资料归类并生成候选选题。",
-    group: "创作",
-    enabled: true
-  },
-  {
     key: "openmind/rss-to-summary-workflow",
     id: "rss-to-summary-workflow",
     publisherId: "openmind",
@@ -65,7 +53,7 @@ const runs: SourceRun[] = [
 
 const seedRules: AutomationRule[] = [
   { schemaVersion: 1, id: "daily-brief", name: "每日简报生成", description: "每天汇总资料。", enabled: true, target: { type: "skill", id: "daily-article-summarizer", versionPolicy: "*" }, trigger: { type: "daily", at: "08:00" }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 0 }, timezone: "UTC", lastTriggeredAt: null, lastScheduledKey: null, createdAt: "2026-06-15T08:00:00.000Z", updatedAt: "2026-06-15T08:00:00.000Z" },
-  { schemaVersion: 1, id: "classify-new-content", name: "新资料自动归类", description: "归类新增资料。", enabled: false, target: { type: "skill", id: "daily-topic-selector", versionPolicy: "*" }, trigger: { type: "run-completed", skillId: "rss-article-saver" }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 0 }, timezone: "UTC", lastTriggeredAt: null, lastScheduledKey: null, createdAt: "2026-06-15T08:00:00.000Z", updatedAt: "2026-06-15T08:00:00.000Z" },
+  { schemaVersion: 1, id: "summarize-new-content", name: "采集后总结", description: "总结刚采集的资料。", enabled: false, target: { type: "skill", id: "daily-article-summarizer", versionPolicy: "*" }, trigger: { type: "run-completed", skillId: "rss-article-saver" }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 0 }, timezone: "UTC", lastTriggeredAt: null, lastScheduledKey: null, createdAt: "2026-06-15T08:00:00.000Z", updatedAt: "2026-06-15T08:00:00.000Z" },
   { schemaVersion: 1, id: "rss-capture", name: "RSS 定时抓取", description: "定时抓取 RSS。", enabled: true, target: { type: "skill", id: "rss-article-saver", versionPolicy: "*" }, trigger: { type: "interval", everyMinutes: 15 }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 0 }, timezone: "UTC", lastTriggeredAt: null, lastScheduledKey: null, createdAt: "2026-06-15T08:00:00.000Z", updatedAt: "2026-06-15T08:00:00.000Z" }
 ];
 
@@ -331,7 +319,7 @@ describe("AutomationPage", () => {
 
     expect(container.querySelector(".automation-page-transition")).toBeTruthy();
     expect(screen.getByRole("button", { name: /每日简报生成/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /新资料自动归类/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /采集后总结/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /RSS 定时抓取/ })).toBeTruthy();
     expect(screen.queryByText(/失效源告警/)).toBeNull();
     expect(screen.queryByText(/草稿自动备份/)).toBeNull();
@@ -550,8 +538,7 @@ describe("AutomationPage", () => {
       error: null,
       stepRuns: [
         { stepId: "fetch", skillId: "rss-article-saver", state: "running", attempt: 1, retryAt: null, runId: "fetch-progress-run", error: null, artifacts: [] },
-        { stepId: "summarize", skillId: "daily-article-summarizer", state: "pending", attempt: 0, retryAt: null, runId: null, error: null, artifacts: [] },
-        { stepId: "select-topic", skillId: "daily-topic-selector", state: "pending", attempt: 0, retryAt: null, runId: null, error: null, artifacts: [] }
+        { stepId: "summarize", skillId: "daily-article-summarizer", state: "pending", attempt: 0, retryAt: null, runId: null, error: null, artifacts: [] }
       ]
     };
     const fetchRun = { id: "fetch-progress-run", state: "running", error: null, completedAt: null, artifacts: [], request: { skillId: "rss-article-saver" } } as unknown as BrokerRunRecord;
@@ -577,8 +564,8 @@ describe("AutomationPage", () => {
     expect(screen.getByText(/rss-article-saver · Waiting 7.4s before the next cURL/)).toBeTruthy();
     expect(screen.getByText(/rss-article-saver · Got 20 tweets from curl_2/)).toBeTruthy();
     expect(screen.getByText("rss-article-saver · 运行中")).toBeTruthy();
-    expect(screen.getByText(/步骤 1\/3 · rss-article-saver · 运行中/)).toBeTruthy();
-    expect(screen.getByText(/步骤 2\/3 · daily-article-summarizer · 等待上一步/)).toBeTruthy();
+    expect(screen.getByText(/步骤 1\/2 · rss-article-saver · 运行中/)).toBeTruthy();
+    expect(screen.getByText(/步骤 2\/2 · daily-article-summarizer · 等待上一步/)).toBeTruthy();
     expect(screen.getByText(/RSS 进度：已开始检查 1 个源（初始订阅 122，嵌套源另计） · 发现新增 1 篇 · 已保存 1 篇 · 当前 Cursor Blog/)).toBeTruthy();
     expect(screen.getByText(/Artifact 登记失败，已忽略：测试错误/)).toBeTruthy();
   });

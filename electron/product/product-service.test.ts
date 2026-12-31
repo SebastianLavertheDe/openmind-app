@@ -59,7 +59,7 @@ describe("ProductService", () => {
           return { path: relativePath, content: records[relativePath] };
         },
         readContentAsync: async (relativePath) => ({ path: relativePath, name: path.basename(relativePath), content: records[relativePath], truncated: false }),
-        getOverview: () => { overviewReads += 1; return { date: "20260615", repoRoot: root, metrics: { articles: 1, posts: 0, reddit: 0, summaries: 0, topics: 0 }, pipeline: [], recent: [] }; },
+        getOverview: () => { overviewReads += 1; return { date: "20260615", repoRoot: root, metrics: { articles: 1, posts: 0, reddit: 0, summaries: 0 }, pipeline: [], recent: [] }; },
         writeContent: (relativePath, rawContent) => ({ path: relativePath, name: path.basename(relativePath), content: rawContent, truncated: false })
       } satisfies ContentServiceApi,
       // ADR-001: keep app-private state under the legacy repo root for these

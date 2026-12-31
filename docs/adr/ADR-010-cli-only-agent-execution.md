@@ -62,9 +62,8 @@ OpenAI/Anthropic HTTP requests or treat an Agent as a Process Skill.
 
 Provider Profile, CredentialVault, connectivity testing, proxy/TLS policy and
 Broker environment injection remain supported for Process Skills that call an
-AI API. In particular, RSS processing, daily summarization, daily topic
-selection, knowledge-wiki compilation and subtitle translation continue to
-use that infrastructure.
+AI API. For example, the daily article summarizer uses the configured Process
+Provider to summarize collected articles.
 
 An Agent Skill does not request a Provider Profile or a provider Credential.
 The external CLI uses its own authenticated user configuration.

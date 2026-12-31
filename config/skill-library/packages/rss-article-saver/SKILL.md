@@ -17,4 +17,4 @@ New articles use readable `Article title.md` filenames, with numeric suffixes su
 
 Source edits, disabling and deletion invalidate in-flight results. Locks are shared by the app and CLI. Report the stable error code and message from the result; preserve the previous valid feed on conversion failure. An unsupported website needs a supported feed or adapter; do not invent an RSS URL.
 
-Source selection belongs to the user. Do not filter by AI topics, preferred authors, quality scores or personal interests during collection. Daily brief preferences are applied by the summarizer and topic selector.
+Source selection belongs to the user. Do not filter by AI topics, preferred authors, quality scores or personal interests during collection. The daily summarizer applies the user's brief preferences after collection.

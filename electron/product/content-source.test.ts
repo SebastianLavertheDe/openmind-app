@@ -76,7 +76,7 @@ describe("createExplicitContentSource 与 lib/content 的奇偶校验", () => {
     expect(byPath.get("openmind/reddit/20260617/r1.md")).toBe("reddit");
     expect(byPath.get("openmind/reddit/20260617/r2.json")).toBe("reddit");
     expect(byPath.get("openmind/daily-summary/20260617_daily_summary.md")).toBe("summaries");
-    expect(byPath.get("openmind/daily-topic/20260617_topic.md")).toBe("topics");
+    expect(byPath.has("openmind/daily-topic/20260617_topic.md")).toBe(false);
     expect(byPath.has("openmind/creative/2026-06-17-top.md")).toBe(false);
     expect(byPath.has("openmind/creative/l1/l2/l3/l4/2026-06-17-depth4.md")).toBe(false);
     expect(byPath.has("openmind/creative/l1/l2/l3/l4/l5/2026-06-17-too-deep.md")).toBe(false);
@@ -87,13 +87,15 @@ describe("createExplicitContentSource 与 lib/content 的奇偶校验", () => {
   it("特定 kind 与排序规则一致", () => {
     expect(source.getContent("articles", "20260617")).toEqual(getContent("articles", "20260617"));
     expect(source.getContent("summaries", "20260617")).toEqual(getContent("summaries", "20260617"));
-    expect(source.getContent("topics", "20260617")).toEqual(getContent("topics", "20260617"));
     expect(source.getContent("posts", "20260617")).toEqual(getContent("posts", "20260617"));
   });
 
   it("readContent 逐项一致", () => {
     const logical = "openmind/article/20260617/a.md";
     expect(source.readContent(logical)).toEqual(readContent(logical));
+    const formerTopic = "openmind/daily-topic/20260617_topic.md";
+    expect(source.readContent(formerTopic).content).toBe("daily-topic/20260617_topic.md");
+    expect(readContent(formerTopic)).toEqual(source.readContent(formerTopic));
     expect(() => source.readContent("openmind/article/20260619/missing.md")).toThrow();
   });
   it("preserves old Chinese document paths for ordinary file access without indexing them", () => {

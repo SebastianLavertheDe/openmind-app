@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopApi } from "@shared/contracts";
-import { DEFAULT_SUMMARY_PROMPT, DEFAULT_TOPIC_PROMPT, DEFAULT_TOPIC_PLATFORMS, SUMMARY_FIELDS, resolveDailyBriefPreferences, type DailyBriefPreferences, type SaveDailyBriefPreferences } from "@shared/daily-brief-preferences";
+import { DEFAULT_SUMMARY_PROMPT, SUMMARY_FIELDS, resolveDailyBriefPreferences, type DailyBriefPreferences, type SaveDailyBriefPreferences } from "@shared/daily-brief-preferences";
 import { RssSourceSchema, type RssDetection, type RssDocument, type RssDocumentView, type RssSourceInput, type RssSourceView } from "@shared/rss-contracts";
 import { messages as m } from "@shared/messages";
 import * as presentation from "./rss-source-presentation";
@@ -316,15 +316,13 @@ describe("RSS sources and daily preferences", () => {
     fireEvent.click(screen.getByRole("button", { name: m.rss.preferences }));
     const instructions = await screen.findByRole("textbox", { name: m.rss.summaryInstructions });
     await waitFor(() => expect((instructions as HTMLTextAreaElement).disabled).toBe(false));
-    expect(screen.queryByRole("tab", { name: m.rss.topicRules })).toBeNull();
     expect(screen.queryByRole("tab", { name: m.rss.additionalPreferences })).toBeNull();
     fireEvent.change(instructions, { target: { value: "Use concise English." } });
     expect(screen.queryByLabelText(m.rss.date)).toBeNull();
     expect(screen.queryByRole("button", { name: m.rss.generate })).toBeNull();
-    expect(screen.queryByRole("button", { name: m.rss.topics })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: m.rss.save }));
     await screen.findByText(m.rss.saved);
-    expect(api.saveDailyBriefPreferences).toHaveBeenCalledWith({ revision: 2, text: "Existing preference", summaryPrompt: { ...DEFAULT_SUMMARY_PROMPT, instructions: "Use concise English." }, topicPrompt: DEFAULT_TOPIC_PROMPT, topicPlatforms: DEFAULT_TOPIC_PLATFORMS });
+    expect(api.saveDailyBriefPreferences).toHaveBeenCalledWith({ revision: 2, text: "Existing preference", summaryPrompt: { ...DEFAULT_SUMMARY_PROMPT, instructions: "Use concise English." } });
     expect(api.generateDailyBrief).not.toHaveBeenCalled();
   });
 
@@ -342,12 +340,11 @@ describe("RSS sources and daily preferences", () => {
     expect((screen.getByRole("textbox", { name: "category" }) as HTMLTextAreaElement).value).toBe(DEFAULT_SUMMARY_PROMPT.fields.category);
     fireEvent.change(instructions, { target: { value: "Use clear factual English." } });
     fireEvent.change(screen.getByRole("textbox", { name: "category" }), { target: { value: "Prefer Frontend for interface engineering articles." } });
-    expect(screen.queryByRole("textbox", { name: m.rss.topicPrompt })).toBeNull();
     expect((screen.getByRole("textbox", { name: "category" }) as HTMLTextAreaElement).value).toBe("Prefer Frontend for interface engineering articles.");
     fireEvent.click(screen.getByRole("button", { name: m.rss.save }));
     await screen.findByText(m.rss.saved);
     expect(api.saveDailyBriefPreferences).toHaveBeenCalledWith({
-      revision: 2, text: "", topicPrompt: DEFAULT_TOPIC_PROMPT, topicPlatforms: DEFAULT_TOPIC_PLATFORMS,
+      revision: 2, text: "",
       summaryPrompt: { instructions: "Use clear factual English.", fields: { ...summaryPrompt.fields, category: "Prefer Frontend for interface engineering articles." } }
     });
   });
@@ -355,7 +352,7 @@ describe("RSS sources and daily preferences", () => {
   it("restores only the current rules and preserves unsaved drafts when dismissal is cancelled", async () => {
     const api = fixture();
     const original = resolveDailyBriefPreferences({ schemaVersion: 1, revision: 2, text: "My preference", updatedAt: null });
-    const custom = { ...original, topicPrompt: "Custom topic rules", summaryPrompt: { ...original.summaryPrompt, instructions: "Custom summary rules" } };
+    const custom = { ...original, summaryPrompt: { ...original.summaryPrompt, instructions: "Custom summary rules" } };
     api.getDailyBriefPreferences.mockResolvedValue(custom);
     render(<DailyPreferences />);
     fireEvent.click(screen.getByRole("button", { name: m.rss.preferences }));
@@ -365,35 +362,11 @@ describe("RSS sources and daily preferences", () => {
     fireEvent.click(screen.getByRole("button", { name: m.feedback.cancel }));
     await waitFor(() => expect(feedback.confirm).toHaveBeenCalledOnce());
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: m.rss.topicPrompt })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: m.rss.save }));
     await screen.findByText(m.rss.saved);
-    expect(api.saveDailyBriefPreferences).toHaveBeenCalledWith({ revision: 2, text: "My preference", summaryPrompt: DEFAULT_SUMMARY_PROMPT, topicPrompt: "Custom topic rules", topicPlatforms: DEFAULT_TOPIC_PLATFORMS });
+    expect(api.saveDailyBriefPreferences).toHaveBeenCalledWith({ revision: 2, text: "My preference", summaryPrompt: DEFAULT_SUMMARY_PROMPT });
   });
-
-  it("preserves hidden legacy topic preferences when saving summary changes", async () => {
-    const api = fixture();
-    const legacy = { schemaVersion: 1 as const, revision: 2, text: "", updatedAt: null,
-      summaryPrompt: DEFAULT_SUMMARY_PROMPT, topicPrompt: "Historical topic prompt",
-      topicPlatforms: [{ id: "old", name: "Historical platform", prompt: "Historical rule" }] };
-    api.getDailyBriefPreferences.mockResolvedValue(legacy);
-    render(<DailyPreferences />);
-    fireEvent.click(screen.getByRole("button", { name: m.rss.preferences }));
-    const instructions = await screen.findByRole("textbox", { name: m.rss.summaryInstructions });
-    await waitFor(() => expect((instructions as HTMLTextAreaElement).disabled).toBe(false));
-    expect(screen.queryByRole("tab", { name: m.rss.topicRules })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: m.rss.topicPrompt })).toBeNull();
-    fireEvent.change(instructions, { target: { value: "Updated summary" } });
-    fireEvent.click(screen.getByRole("button", { name: m.rss.save }));
-    await screen.findByText(m.rss.saved);
-    expect(api.saveDailyBriefPreferences).toHaveBeenCalledWith(expect.objectContaining({
-      topicPrompt: legacy.topicPrompt, topicPlatforms: legacy.topicPlatforms,
-      summaryPrompt: { ...DEFAULT_SUMMARY_PROMPT, instructions: "Updated summary" }
-    }));
-  });
-
 });
-
 
 it("bounds large source lists, skips unchanged card renders and preserves page/focus through refresh", async () => {
   const api = fixture();

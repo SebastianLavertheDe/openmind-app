@@ -8,6 +8,7 @@ import { ProjectService } from "./project/project-service";
 import { ProjectPathResolver } from "./project/project-path-resolver";
 import { IPC_INVOKE_REGISTRY, IPC_METHOD_CHANNELS } from "../shared/ipc-registry";
 import { createDesktopInvokeBridge } from "../shared/ipc-bridge";
+import { BUILTIN_SKILL_IDS } from "../shared/skill-registry";
 import {
   createIpcHandlerEntries,
   registerIpcHandlers,
@@ -668,8 +669,8 @@ describe("handler forwarding — getBootstrap 复合逻辑", () => {
       calls.push(method);
       return value;
     }) };
-    const install = vi.spyOn(builtinPackages, "installBuiltinDefault").mockImplementation(() => {
-      calls.push("install");
+    const install = vi.spyOn(builtinPackages, "installBuiltinDefault").mockImplementation((_packages, id) => {
+      calls.push(id);
       return { key: "openmind-library/default", digest: "a".repeat(64) } as never;
     });
     vi.spyOn(builtinPackages, "removeManagedWikiGenerator").mockReturnValue(undefined);
@@ -682,7 +683,7 @@ describe("handler forwarding — getBootstrap 复合逻辑", () => {
     expect(() => invokeHandler(ctx, IPC_METHOD_CHANNELS.setDefaultSkillsEnabled, "true")).toThrow();
     expect(worker.call).not.toHaveBeenCalled();
     expect(await invokeHandler(ctx, IPC_METHOD_CHANNELS.setDefaultSkillsEnabled, true)).toBe(true);
-    expect(calls).toEqual(["default-skills-stop", ...Array(6).fill("install"), "refresh-skills", "default-skills-set"]);
+    expect(calls).toEqual(["default-skills-stop", ...BUILTIN_SKILL_IDS, "refresh-skills", "default-skills-set"]);
     expect(setEnabled).toHaveBeenCalledWith("openmind-library/default", "a".repeat(64), true);
     expect(ctx.restartAiWorker).not.toHaveBeenCalled();
   });

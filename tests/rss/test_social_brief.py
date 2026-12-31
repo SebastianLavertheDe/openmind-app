@@ -73,7 +73,7 @@ class SocialBriefTests(unittest.TestCase):
         return json.dumps({'document': LABELS})
 
     def generate(self, **kwargs):
-        return brief.generate(self.root, DATE, 'summary', kwargs.pop('snapshot', PREFERENCES),
+        return brief.generate(self.root, DATE, kwargs.pop('snapshot', PREFERENCES),
                               provider=kwargs.pop('provider', PROVIDER), **kwargs)
 
     def output(self):
@@ -247,24 +247,6 @@ class SocialBriefTests(unittest.TestCase):
                       [{**valid, 'keep': 'true'}], [{**valid, 'score': True}], [{**valid, 'summary': ''}],
                       [{**valid, 'category': 'Invented'}], [{**valid, 'url': 'https://invented.example'}]]:
             with self.subTest(items=items), self.assertRaises(ValueError): social.validate_batch({'items': items}, 'post', 1)
-
-    def test_topic_fallback_retains_each_social_source_when_original_files_are_missing(self):
-        posts = self.posts(['X update A', 'X update B'])
-        reddit = self.reddit('Tools', ['Reddit update'])
-        self.article('Article')
-        with patch.object(brief, 'call_provider_text', self.model): self.generate()
-        self.assertNotIn('openmind-brief-sources', self.output())
-        private_sources = brief.summary_sources_file(self.root, DATE, self.output())
-        self.assertEqual(len(json.loads(private_sources.read_text())['items']), 4)
-        posts.unlink(); reddit.unlink(); (self.root / f'article/{DATE}/Article.md').unlink()
-        self.assertEqual(brief.read_candidates(self.root, DATE), [])
-        candidates = brief.legacy_summary_candidates(self.root, DATE)
-        self.assertEqual(len(candidates), 4)
-        self.assertEqual([row['title'] for row in candidates], ['X update A', 'X update B', 'Reddit update', 'Article'])
-        self.assertEqual(candidates[0]['url'], 'https://x.com/fixture/status/1')
-        self.assertEqual(candidates[2]['url'], 'https://www.reddit.com/r/Tools/comments/id1/post/')
-        self.assertEqual(candidates[0]['author_screen_name'], 'fixture')
-        self.assertEqual({row['path'] for row in candidates}, {f'daily-summary/{DATE}_daily_summary.md'})
 
 
 if __name__ == '__main__': unittest.main()

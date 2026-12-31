@@ -211,7 +211,7 @@ describe("normalizeContentKind", () => {
     expect(normalizeContentKind("articles", "p")).toBe("article");
     expect(normalizeContentKind("Posts", "p")).toBe("post");
     expect(normalizeContentKind("daily-summaries", "p")).toBe("summary");
-    expect(normalizeContentKind("topic", "p")).toBe("topic");
+    expect(normalizeContentKind("topic", "p")).toBe("unknown");
     expect(normalizeContentKind("reddit", "p")).toBe("reddit");
   });
   it("returns html for .html paths with no matching kind", () => {

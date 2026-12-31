@@ -390,7 +390,7 @@ export function installBrowserPreviewApi(): boolean {
       onboardingCompleted: onboardingState.completed,
       runtime: "浏览器预览 · Preview 数据",
       environment: { mode: "preview", platform: "web" },
-      overview: { repoRoot: snapshot.projectRoot, metrics: { articles: 28, posts: 14, summaries: 1, topics: 9, reddit: 5 }, recent: [] },
+      overview: { repoRoot: snapshot.projectRoot, metrics: { articles: 28, posts: 14, summaries: 1, reddit: 5 }, recent: [] },
       skills: previewSkillsReady ? skills : [],
       ai: snapshot
     }),
@@ -427,10 +427,8 @@ export function installBrowserPreviewApi(): boolean {
       content: path.endsWith("curl.txt")
         ? "curl 'https://x.com/i/api/graphql/HomeLatestTimeline' \\\n  -H 'authorization: Bearer ••••••••' \\\n  -H 'content-type: application/json' \\\n  --data-raw '{\"variables\":{\"count\":20}}'"
         : path.includes("daily-summary")
-          ? "# 每日简报\n\n## 今日信号\n\n1. 本地 AI 工作台正在成为内容团队的新基础设施。\n2. 结构化选题文件能显著缩短从阅读到发布的路径。\n\n## 值得细读\n\n- 工程级 AI 工作台设计\n- 可恢复的创作与发布流程"
-          : path.includes("daily-topic")
-            ? "# 每日选题管理\n\n## 选题 1：本地 AI 工程工作台\n\n- 推荐指数：9/10\n- 目标平台：公众号\n- 状态：待创作"
-            : "# 工程级 AI 工作台\n\n这是浏览器预览内容，用于验证长文编辑宽度与 Markdown 表格。\n\n## 今日候选热点池\n\n| 热点 | 来源 | 可靠性 | 传播潜力 | 写作价值 | 框架价值 | 风险 | 主编备注 |\n|---|---|---|---:---:|---:|---:|---|---|\n| Anthropic 系统提示词精简 80% | Thariq 推文 | 高 | 8 | 9 | 9 | 低 | 今日首选 |\n| HuggingFace 越狱研究 | OpenAI | 高 | 8 | 9 | 8 | 中 | 适合深度分析 |\n\n## 目标\n\n- 可恢复会话\n- 执行前审批\n- 直接项目目录运行"
+          ? "# 每日简报\n\n## 今日信号\n\n1. 本地 AI 工作台正在成为内容团队的新基础设施。\n2. 资料库支持按来源查阅文章。\n\n## 值得细读\n\n- 工程级 AI 工作台设计\n- 可恢复的创作与发布流程"
+          : "# 工程级 AI 工作台\n\n这是浏览器预览内容，用于验证长文编辑宽度与 Markdown 表格。\n\n## 资料清单\n\n| 文档 | 类型 | 状态 |\n|---|---|---|\n| 工作台设计 | 技术文档 | 已归档 |\n| 采集流程 | 使用指南 | 待复核 |\n\n## 目标\n\n- 可恢复会话\n- 执行前审批\n- 直接项目目录运行"
     }),
     writeContent: async (path, content) => ({ path, name: path.split("/").at(-1), content, truncated: false }),
     getXFollowingCurls: async () => [...previewXFollowingCurls],

@@ -21,11 +21,11 @@ export interface BuiltFixture {
   readonly outside: string;
 }
 
-export function buildAnonymousOpenmindFixture(prefix = "openmind-fixture-", options: { legacyCreative?: boolean } = {}): BuiltFixture {
+export function buildAnonymousOpenmindFixture(prefix = "openmind-fixture-", options: { legacyContent?: boolean } = {}): BuiltFixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), prefix + "outside-"));
   try {
-    buildInto(root, outside, options.legacyCreative === true);
+    buildInto(root, outside, options.legacyContent === true);
     return { root, outside };
   } catch (e) {
     fs.rmSync(root, { recursive: true, force: true });
@@ -34,7 +34,7 @@ export function buildAnonymousOpenmindFixture(prefix = "openmind-fixture-", opti
   }
 }
 
-function buildInto(root: string, outside: string, legacyCreative: boolean): void {
+function buildInto(root: string, outside: string, legacyContent: boolean): void {
   const join = (...p: string[]) => path.join(root, ...p);
   const w = (rel: string, content: string) => {
     const full = join(...rel.split("/"));
@@ -48,26 +48,16 @@ function buildInto(root: string, outside: string, legacyCreative: boolean): void
   w("article/20260804/old.md", "# older\n");
 
   // Upgrade compatibility only: retired workspace data MUST round-trip verbatim.
-  if (legacyCreative) {
-  w(
-    "creative/01-内容生产/文稿库/02-制作中/example-pkg/draft.md",
-    "# 草稿\n"
-  );
-  w(
-    "creative/01-内容生产/选题管理/00-兴趣收集箱.md",
-    "# 兴趣收集箱\n\n- [i] 某兴趣标记\n"
-  );
-  w(
-    "creative/01-内容生产/选题管理/ai_topic_2026-08-05.md",
-    "# AI 选题\n"
-  );
+  if (legacyContent) {
+    w("creative/01-内容生产/文稿库/02-制作中/example-pkg/draft.md", "# 草稿\n");
+    w("creative/01-内容生产/选题管理/00-兴趣收集箱.md", "# 兴趣收集箱\n\n- [i] 某兴趣标记\n");
     w("creative/01-内容生产/文稿库/02-制作中/example-pkg/versions/v001.md", "# 历史版本\n");
     w("creative/01-内容生产/文稿库/02-制作中/example-pkg/assets/notes.md", "素材记录\n");
     w("creative/01-内容生产/文稿库/02-制作中/example-pkg/releases.jsonl", "{\"status\":\"published\"}\n");
+    w("daily-topic/20260805_daily_topic.md", "# 选题\n");
   }
 
   w("daily-summary/20260805_daily_summary.md", "# 日报\n");
-  w("daily-topic/20260805_daily_topic.md", "# 选题\n");
   w("post/20260805/index.html", "<html></html>");
   w("post/20260805/posts.json", "[]");
   w("reddit/20260805/sub.md", "# subreddit\n");

@@ -9,7 +9,6 @@ export const interfaceMessages = {
     openDeliverable: "Open file",
     previewMedia: "Preview",
     mediaKind: { video: "Video", audio: "Audio", image: "Image", file: "File" },
-    recommendedTopic: "Recommended topic",
     ready: "Ready",
     artifacts: "Artifacts",
     workflow: "Workflow",

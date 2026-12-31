@@ -532,7 +532,7 @@ select:not([data-ui-control]):focus-visible,
   background: var(--page-bg);
 }
 
-/* File-first workspaces: daily brief and topic source files */
+/* Daily brief file workspace */
 
 .document-library-page {
   height: 100%;
@@ -1156,14 +1156,6 @@ select:not([data-ui-control]):focus-visible,
 }
 .stream-date-group > summary em { margin-left: auto; color: var(--muted-2); font-size: var(--fs-xs); font-style: normal; font-weight: 500; }
 .stream-date-group > summary b { margin-left: 8px; }
-.topic-file-header .topic-file-actions { gap: 8px; }
-.topic-file-header .topic-file-action {
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
 
 /* AI conversation */
 

@@ -141,9 +141,9 @@ export class RssRepository {
     return withRssLock(directory, "daily-brief", () => {
       const previous = this.preferences();
       if (previous.revision !== input.revision) throw new Error("Preferences changed; refresh and retry.");
-      const next = resolveDailyBriefPreferences({ ...previous, ...input,
-        topicPrompt: input.topicPrompt ?? (input.topicRules !== undefined ? undefined : previous.topicPrompt),
-        revision: previous.revision + 1, updatedAt: new Date().toISOString() });
+      const next = resolveDailyBriefPreferences({
+        ...previous, ...input, revision: previous.revision + 1, updatedAt: new Date().toISOString()
+      });
       writeJsonAtomic(path.join(directory, "daily-brief.json"), next);
       return next;
     });

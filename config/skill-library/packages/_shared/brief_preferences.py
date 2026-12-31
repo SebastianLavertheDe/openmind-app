@@ -1,4 +1,4 @@
-"""Immutable per-run preference snapshot, shared by summaries and topic selection."""
+"""Immutable per-run preferences for the daily summary."""
 import hashlib
 import json
 import os
@@ -19,31 +19,13 @@ def resolve_preferences(value):
     fields = prompt['fields']
     if not isinstance(fields, dict) or set(fields) != set(SUMMARY_FIELDS) or any(not isinstance(fields[key], str) or len(fields[key]) > 4000 for key in SUMMARY_FIELDS):
         raise ValueError('Summary field names are fixed.')
-    legacy = value.get('topicRules', '')
-    if not isinstance(legacy, str) or len(legacy) > 20000:
-        raise ValueError('Invalid topic rules.')
-    legacy = legacy.strip() if legacy.strip() != DEFAULTS['legacyTopicRules'].strip() else ''
-    topics = value.get('topicPrompt', legacy or DEFAULTS['topicPrompt'])
-    if not isinstance(topics, str) or len(topics) > 20000:
-        raise ValueError('Invalid topic prompt.')
-    platforms = value.get('topicPlatforms', DEFAULTS['topicPlatforms'])
-    if not isinstance(platforms, list) or len(platforms) > 12:
-        raise ValueError('Invalid topic platforms.')
-    names, ids, normalized = set(), set(), []
-    import unicodedata
-    for platform in platforms:
-        if not isinstance(platform, dict) or set(platform) != {'id', 'name', 'prompt'} or any(not isinstance(platform[key], str) for key in ('id', 'name', 'prompt')):
-            raise ValueError('Invalid topic platform.')
-        identity, name = platform['id'].strip(), platform['name'].strip()
-        key = unicodedata.normalize('NFKC', name).lower()
-        if not identity or len(identity) > 80 or not name or len(name) > 80 or len(platform['prompt']) > 12000 or identity in ids or key in names:
-            raise ValueError('Platform names and IDs must be nonempty and unique.')
-        ids.add(identity); names.add(key)
-        normalized.append({'id': identity, 'name': name, 'prompt': platform['prompt']})
-    return {**{key: entry for key, entry in value.items() if key != 'topicRules'}, 'summaryPrompt': {
-        'instructions': prompt['instructions'].strip() or DEFAULTS['summaryPrompt']['instructions'],
-        'fields': {key: fields[key].strip() or DEFAULTS['summaryPrompt']['fields'][key] for key in SUMMARY_FIELDS}
-    }, 'topicPrompt': topics.strip(), 'topicPlatforms': normalized}
+    return {
+        'schemaVersion': 1, 'revision': value['revision'], 'text': value['text'], 'updatedAt': value.get('updatedAt'),
+        'summaryPrompt': {
+            'instructions': prompt['instructions'].strip() or DEFAULTS['summaryPrompt']['instructions'],
+            'fields': {key: fields[key].strip() or DEFAULTS['summaryPrompt']['fields'][key] for key in SUMMARY_FIELDS},
+        },
+    }
 
 
 def read_preferences(root):
@@ -60,18 +42,9 @@ def preference_digest(snapshot):
 
 
 def preference_prompt(snapshot):
-    return 'Additional user preferences (selection, exclusions, language, length and item limits; explicit requests override conflicting editable content rules above, never the fixed output contract):\n' + (snapshot['text'].strip() or 'No additional preferences. Use the configured summary prompt and topic rules.')
+    return 'Additional user preferences (selection, exclusions, language, length and item limits; explicit requests override conflicting editable content rules above, never the fixed output contract):\n' + (snapshot['text'].strip() or 'No additional preferences. Use the configured summary prompt.')
 
 
 def summary_instructions(snapshot):
     prompt = resolve_preferences(snapshot)['summaryPrompt']
     return '\n'.join(['Summary instructions:', prompt['instructions'], 'Summary field requirements:', *[key + ': ' + prompt['fields'][key] for key in SUMMARY_FIELDS]])
-
-
-def topic_prompt_context(snapshot):
-    snapshot = resolve_preferences(snapshot)
-    lines = ['## 通用选题提示词', snapshot['topicPrompt']]
-    for platform in snapshot['topicPlatforms']:
-        lines += ['## 平台：' + platform['name'], platform['prompt']]
-    if snapshot['text'].strip(): lines += ['## 补充偏好', snapshot['text'].strip()]
-    return '\n\n'.join(lines)

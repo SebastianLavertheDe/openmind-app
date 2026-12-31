@@ -24,6 +24,7 @@ import * as settings from "./lib/settings";
 import * as content from "./lib/content";
 import { getLocale, messages, setLocale, subscribeLocale } from "../shared/messages";
 import { DESKTOP_WINDOW_MIN_SIZE } from "../shared/responsive-policy";
+import { BUILTIN_SKILL_IDS } from "../shared/skill-registry";
 import { loadWindowState, normalizeWindowState, saveWindowState, type WindowBounds } from "./window-state";
 import { browserSkillStatus, resolveBrowserSkillExecutable, installBrowserSkillPackage } from "./browser-skill";
 import { buildAiWorkerEnvironment } from "./ai/worker-environment";
@@ -645,7 +646,11 @@ async function runDesktopE2e(window: BrowserWindow, timeout: NodeJS.Timeout): Pr
       if (await api.setDefaultSkillsEnabled(false)) throw new Error("Default Skills opt-out failed");
       const librarySnapshot = await api.getSkillLibrarySnapshot(true);
       const library = librarySnapshot.entries;
-      if (librarySnapshot.remote.state !== "fresh" || library.filter(entry => entry.distribution === "builtin").length !== 6) throw new Error("Skill registry or built-in package boundary is incorrect");
+      const builtins = library.filter(entry => entry.distribution === "builtin");
+      const expectedBuiltinIds = ${JSON.stringify(BUILTIN_SKILL_IDS)};
+      if (librarySnapshot.remote.state !== "fresh" || builtins.length !== expectedBuiltinIds.length || !expectedBuiltinIds.every(id => builtins.some(entry => entry.skillId === id))) {
+        throw new Error("Skill registry or built-in package boundary is incorrect");
+      }
       if (library.some(entry => entry.skillId === "daily-topic-selector")) throw new Error("Retired daily topic generation is still available");
       const availablePreset = library.find(entry => entry.distribution === "remote" && entry.usable);
       if (!availablePreset) throw new Error("Scene Skill library has no usable remote preset");

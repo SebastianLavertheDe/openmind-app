@@ -60,7 +60,6 @@ export const electronMessages = {
   pipeline: {
     collect: "内容采集",
     summary: "每日总结",
-    topic: "选题生成",
   },
 
   source: {

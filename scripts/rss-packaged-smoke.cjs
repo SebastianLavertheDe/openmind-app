@@ -6,7 +6,6 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const briefLabels = JSON.parse(fs.readFileSync(path.join(__dirname, '../tests/rss/fixtures/brief-labels.json'), 'utf8')).en;
-const topicProviderResponse = require('./fixtures/topic-provider-response.cjs');
 const sourceMode = process.argv[2] === '--source';
 const appRoot = sourceMode ? path.resolve(__dirname, '..') : path.resolve(process.argv[2] || 'dist/linux-arm64-unpacked');
 const binary = sourceMode ? process.execPath : path.join(appRoot, 'openmind-desktop');
@@ -32,6 +31,7 @@ function run(args, executable = binary) {
 const common = ['--root', content, '--user-data', userData];
 const cli = (...args) => run([...args, ...common, ...(args[0] === 'runtime' || args[0] === 'x' ? [] : ['--date', '20261027'])], path.join(resources, 'cli', 'openmind'));
 const providerCalls = [];
+const publishedAt = new Date().toUTCString();
 const server = http.createServer((request, response) => {
   if (request.url === '/v1/chat/completions') {
     let body = '';
@@ -44,16 +44,14 @@ const server = http.createServer((request, response) => {
         const prompt = payload.messages.map(message => message.content).join('\n');
         providerCalls.push(prompt);
         let answer;
-        const topicAnswer = topicProviderResponse(prompt, 'en', candidates => [candidates.findIndex(item => item.title.toLowerCase().includes('science') === prompt.includes('Science only')) + 1]);
-        if (topicAnswer) answer = topicAnswer;
-        else if (prompt.includes('SOURCE:\n')) {
+        if (prompt.includes('SOURCE:\n')) {
           const source = JSON.parse(prompt.split('SOURCE:\n')[1]);
           const science = source.title.toLowerCase().includes('science');
-          answer = { translated_title: source.title, summary: 'English research summary', key_points: ['Evidence'], category: science ? 'Science' : 'Design', score: 90 };
+          const summary = prompt.includes('Include methods') ? 'Methods and findings' : 'Research findings';
+          answer = { translated_title: source.title, summary, key_points: ['Evidence'], category: science ? 'Science' : 'Design', score: 90 };
         } else {
-          const candidates = JSON.parse(prompt.split('CANDIDATES:\n')[1]);
-          const index = candidates.findIndex(item => item.title.toLowerCase().includes('science') === prompt.includes('Science only')) + 1;
-          answer = { items: [{ index, reason: 'Relevant evidence' }], document: briefLabels };
+          assert.match(prompt, /Localize daily summary document labels only/);
+          answer = { document: briefLabels };
         }
         response.setHeader('content-type', 'application/json');
         response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answer) } }] }));
@@ -61,7 +59,7 @@ const server = http.createServer((request, response) => {
     });
     return;
   }
-  setTimeout(() => { response.setHeader('content-type', 'application/rss+xml'); response.end(`<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fixture</title><link>http://127.0.0.1/</link><item><guid>stable-guid</guid><title>Product design research</title><link>http://127.0.0.1/article</link><pubDate>Tue, 27 Oct 2026 08:00:00 GMT</pubDate><content:encoded><![CDATA[<p>Researchers tested three interfaces with sixty participants. The simpler design reduced completion errors.</p>]]></content:encoded></item></channel></rss>`); }, 300);
+  setTimeout(() => { response.setHeader('content-type', 'application/rss+xml'); response.end(`<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fixture</title><link>http://127.0.0.1/</link><item><guid>stable-guid</guid><title>Product design research</title><link>http://127.0.0.1/article</link><pubDate>${publishedAt}</pubDate><content:encoded><![CDATA[<p>Researchers tested three interfaces with sixty participants. The simpler design reduced completion errors.</p>]]></content:encoded></item></channel></rss>`); }, 300);
 });
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -73,8 +71,7 @@ const server = http.createServer((request, response) => {
   const python = path.join(pythonRoot, 'generations', state.currentFingerprint, '.venv/bin/python');
   const catalog = JSON.parse(fs.readFileSync(path.join(skillLibrary, 'catalog.json')));
   const native = catalog.skills.filter(entry => entry.packageDirectory);
-  assert.equal(native.length, 15);
-  assert.ok(!native.some(entry => entry.id === 'knowledge-wiki-compiler'));
+  assert.deepEqual(native.map(entry => entry.id).sort(), ['daily-article-summarizer', 'reddit-fetcher', 'rss-article-saver', 'rss-to-summary-workflow', 'x-following-fetcher']);
   const entrypoints = [];
   for (const entry of native) {
     const packageRoot = path.join(skillLibrary, entry.id);
@@ -84,7 +81,7 @@ const server = http.createServer((request, response) => {
       entrypoints.push(entry.id);
     }
   }
-  assert.equal(entrypoints.length, 11);
+  assert.equal(entrypoints.length, 4);
   const data = path.join(content, '.agent/skill-data/rss-article-saver'); fs.mkdirSync(data, { recursive: true });
   const sourceFixture = { id: 'fixture', name: 'Fixture', inputUrl: url, kind: 'feed', resolvedFeedUrl: url, adapterId: 'feed', enabled: true, presetId: null, revision: 1, group: '', tags: [], lastAttemptAt: null, lastSuccessAt: null, lastError: null, itemCount: 0, feedRevision: 0 };
   // A result larger than one stdout chunk must remain machine-readable.
@@ -117,13 +114,14 @@ const server = http.createServer((request, response) => {
   assert.equal(fs.readdirSync(path.join(userData, 'runs')).length, runCount, 'checks must not submit collection runs');
   const preferencesDirectory = path.join(content, '.agent/preferences');
   fs.mkdirSync(preferencesDirectory, { recursive: true });
-  const savePreferences = (revision, text) => fs.writeFileSync(path.join(preferencesDirectory, 'daily-brief.json'), JSON.stringify({ schemaVersion: 1, revision, text, updatedAt: null, topicPlatforms: [] }));
-  savePreferences(1, 'Design only, exclude science, English, at most 1 item');
+  const savePreferences = (revision, text) => fs.writeFileSync(path.join(preferencesDirectory, 'daily-brief.json'), JSON.stringify({ schemaVersion: 1, revision, text, updatedAt: null }));
+  savePreferences(1, 'Summarize research findings in English');
   const first = JSON.parse((await cli('brief', 'generate')).trim()); outputs.push(first);
-  assert.equal(first.result.selected, 1); assert.equal(first.result.preferencesRevision, 1);
+  assert.equal(first.result.selected, 2); assert.equal(first.result.preferencesRevision, 1);
   const summaryPath = path.join(content, first.result.path);
   const initialSummary = fs.readFileSync(summaryPath, 'utf8');
-  assert.match(initialSummary, /### Product design research/); assert.doesNotMatch(initialSummary, /### Science measurements/);
+  assert.match(initialSummary, /### Product design research/); assert.match(initialSummary, /### Science measurements/);
+  assert.match(initialSummary, /Research findings/);
   assert.match(initialSummary, /# 20261027 Daily summary/);
   assert.doesNotMatch(initialSummary, /[\u4e00-\u9fff]/, 'English preferences apply to document labels as well as model prose');
   const callsBefore = providerCalls.length;
@@ -132,17 +130,11 @@ const server = http.createServer((request, response) => {
   outputs.push(...chain);
   outputs.push(JSON.parse((await cli('brief', 'generate')).trim()));
   assert.equal(providerCalls.length, callsBefore, 'identical inputs reuse the model cache');
-  savePreferences(2, 'Science only, exclude design, English, at most 1 item');
-  const topic = JSON.parse((await cli('brief', 'generate', '--topics')).trim()); outputs.push(topic);
-  assert.equal(topic.result.selected, 1); assert.equal(topic.result.preferencesRevision, 2);
-  const topicText = fs.readFileSync(path.join(content, topic.result.path), 'utf8');
-  assert.match(topicText, /Science measurements/); assert.doesNotMatch(topicText, /Product design research/);
-  assert.match(topicText, /openmind-topics/);
-  assert.match(topicText, /# Daily editorial topics - 2026-10-27/);
-  assert.doesNotMatch(topicText, /[\u4e00-\u9fff]/);
+  savePreferences(2, 'Include methods and findings in English');
+  const revised = JSON.parse((await cli('brief', 'generate')).trim()); outputs.push(revised);
+  assert.equal(revised.result.selected, 2); assert.equal(revised.result.preferencesRevision, 2);
+  assert.match(fs.readFileSync(summaryPath, 'utf8'), /Methods and findings/);
   assert.ok(providerCalls.length > callsBefore, 'changed preferences invalidate model cache');
-  outputs.push(JSON.parse((await cli('brief', 'generate')).trim()));
-  assert.match(fs.readFileSync(summaryPath, 'utf8'), /### Science measurements/);
   const versions = path.join(content, 'daily-summary/.versions/20261027');
   assert.ok(fs.readdirSync(versions).some(file => fs.readFileSync(path.join(versions, file), 'utf8') === initialSummary), 'previous output is retained when preferences change');
   assert.ok(outputs.every(row => row.status === 'succeeded'));

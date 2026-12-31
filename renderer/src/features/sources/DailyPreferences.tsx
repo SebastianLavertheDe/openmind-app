@@ -33,7 +33,7 @@ export function DailyPreferences({ presentation = "dialog", onLeaveGuardChange }
   const save = async () => {
     if (!saved || !draft) return; setBusy(true); setError("");
     try {
-      const value = resolveDailyBriefPreferences(await window.openmind.saveDailyBriefPreferences({ revision: saved.revision, text: draft.text, summaryPrompt: draft.summaryPrompt, topicPrompt: draft.topicPrompt, topicPlatforms: draft.topicPlatforms }));
+      const value = resolveDailyBriefPreferences(await window.openmind.saveDailyBriefPreferences({ revision: saved.revision, text: draft.text, summaryPrompt: draft.summaryPrompt }));
       if (alive.current) { setSaved(value); setDraft(value); setMessage(m.rss.saved); }
     }
     catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : String(cause)); }

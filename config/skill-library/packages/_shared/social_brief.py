@@ -25,7 +25,7 @@ def content_rules(snapshot):
         'Honor the configured content, exclusions, language and writing style below. Chinese is the default output language.',
         resolve_preferences(snapshot)['summaryPrompt']['instructions'],
         preference_prompt(snapshot),
-        'The article field lengths, article categories, topic-selection rules and article item limits do not apply to social summaries.',
+        'The article field lengths, article categories and article item limits do not apply to social summaries.',
         'X and Reddit are independent daily digests. Keep all substantive posts matching the content preferences; do not apply a shared top-N or compete with articles. Skip empty material, social greetings, pure repost notices and chatter without new information.',
         'For each kept post write one concise factual sentence, normally 18–40 Chinese characters or a similarly short sentence in the requested language. Summarize the information, not the act of posting. Do not mechanically truncate text. Do not infer facts from URLs, community names or missing media.',
     ])

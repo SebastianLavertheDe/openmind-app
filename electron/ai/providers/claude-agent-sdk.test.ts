@@ -1398,7 +1398,7 @@ describe("normalizeClaudeMessage Plan/Todo", () => {
   it.each([
     {
       tool: "TaskCreate",
-      input: { subject: "运行技能", description: "运行 daily-topic-selector" },
+      input: { subject: "运行技能", description: "运行 daily-article-summarizer" },
       output: { task: { id: "task-1", subject: "运行技能" } }
     },
     {

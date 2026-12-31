@@ -28,7 +28,6 @@ export const coreMessages = {
     article: "文章",
     post: "动态",
     summary: "摘要",
-    topic: "选题",
     reddit: "Reddit",
     html: "HTML",
     unknown: "文件",

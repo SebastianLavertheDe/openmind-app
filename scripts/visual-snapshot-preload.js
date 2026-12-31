@@ -103,7 +103,7 @@ const sources = [
 
 const automationRules = [
   { schemaVersion: 1, id: "daily-brief", name: "每日简报生成", description: "每天早晨汇总过去 24 小时的资料并生成本地 Markdown 简报。", enabled: true, target: { type: "skill", id: "daily-article-summarizer", versionPolicy: "*" }, trigger: { type: "daily", at: "08:00" }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 30000 }, timezone: "UTC", lastTriggeredAt: now, lastScheduledKey: date, createdAt: "2026-06-01T08:00:00.000Z", updatedAt: now },
-  { schemaVersion: 1, id: "classify-new-content", name: "新资料自动归类", description: "采集完成后扫描新增资料并生成候选选题。", enabled: false, target: { type: "skill", id: "daily-article-summarizer", versionPolicy: "*" }, trigger: { type: "run-completed", skillId: "rss-article-saver" }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 30000 }, timezone: "UTC", lastTriggeredAt: null, lastScheduledKey: null, createdAt: "2026-06-01T08:05:00.000Z", updatedAt: now },
+  { schemaVersion: 1, id: "classify-new-content", name: "采集后生成简报", description: "采集完成后汇总当天文章。", enabled: false, target: { type: "skill", id: "daily-article-summarizer", versionPolicy: "*" }, trigger: { type: "run-completed", skillId: "rss-article-saver" }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 30000 }, timezone: "UTC", lastTriggeredAt: null, lastScheduledKey: null, createdAt: "2026-06-01T08:05:00.000Z", updatedAt: now },
   { schemaVersion: 1, id: "rss-capture", name: "RSS 定时抓取", description: "按固定频率通过统一 Skill Broker 拉取订阅源。", enabled: true, target: { type: "skill", id: "rss-article-saver", versionPolicy: "*" }, trigger: { type: "interval", everyMinutes: 15 }, inputs: {}, providerBindings: {}, externalExportBindingIds: [], concurrencyPolicy: "skip", missedRunPolicy: "run-once", retryPolicy: { maxAttempts: 1, backoffMs: 30000 }, timezone: "UTC", lastTriggeredAt: "2026-06-17T02:15:00.000Z", lastScheduledKey: "20260617T0215", createdAt: "2026-06-01T08:10:00.000Z", updatedAt: now }
 ];
 
@@ -337,7 +337,6 @@ const visualSkillSource = "https://github.com/SebastianLavertheDe/cctools-skills
 const visualSkillDefinitions = [
   ["agent-browser", "浏览器自动化 Agent", "使用浏览器完成受控的网页自动化任务。"],
   ["daily-article-summarizer", "每日文章总结", "总结当天文章并同步每日摘要。"],
-  ["daily-topic-selector", "每日选题筛选", "从每日摘要中筛选值得继续创作的主题。"],
   ["x-following-fetcher", "X Following 抓取", "使用本地 cURL 配置抓取 X Following 时间线。"]
 ];
 let visualInstalledSkills = visualSkillDefinitions.map(([id], index) => ({
@@ -379,7 +378,7 @@ function visualSkillInspection(record) {
       display: { name: definition[1], description: definition[2], group: "进程" },
       config: {},
       capabilities: {
-        openmind: { read: ["daily-summary/**"], write: ["daily-topic/**"] },
+        openmind: { read: ["article/**"], write: ["daily-summary/**"] },
         network: { required: false, hosts: [] },
         browser: false,
         subprocess: { allowed: false }
@@ -457,7 +456,7 @@ const api = {
   selectFiles: async () => [longPath],
   selectOpenmindFiles: async () => [
     "openmind/daily-summary/20260625_daily_summary.md",
-    "openmind/daily-topic/composer-workflow.md",
+    "openmind/archive/composer-workflow.md",
     "openmind/wiki/concepts/responsive-layout-and-anchored-popover-contract.md",
     "openmind/article/20260617/very-long-title-with-English-and-中文混排-provider-unavailable-state-validation.md",
     "openmind/automation/history/20260617-visual-snapshot-report.md",
@@ -466,7 +465,7 @@ const api = {
   searchOpenmindFiles: async (query, limit = 40) => {
     const files = [
       "openmind/daily-summary/20260625_daily_summary.md",
-      "openmind/daily-topic/composer-workflow.md",
+      "openmind/archive/composer-workflow.md",
       "openmind/wiki/concepts/composer.md"
     ];
     const normalized = String(query || "").toLocaleLowerCase();

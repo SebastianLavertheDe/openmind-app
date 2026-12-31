@@ -213,8 +213,8 @@ describe("session origin restoration", () => {
     expect(document.querySelector(".brief-library-page")).toBeTruthy();
   });
 
-  it.each(["project", "topic"] as const)("restores a creative %s file from a freshly mounted app", async kind => {
-    const filePath = kind === "project" ? "outline.md" : "openmind/daily-topic/20261025_daily_topic.md";
+  it.each(["project", "workspace"] as const)("restores a creative %s file from a freshly mounted app", async kind => {
+    const filePath = kind === "project" ? "outline.md" : "openmind/article/reference.md";
     const project = { dir: "openmind/creative/research", topic: "创作工程", stage: "drafting" as const, completion: 20, date: "20261025" };
     const origin = AiSessionOriginSchema.parse({ page: "creative", projectDir: kind === "project" ? project.dir : null, filePath, stage: "drafting" });
     const session = { ...sessionFixture("创作 A 会话"), origin };
@@ -231,7 +231,7 @@ describe("session origin restoration", () => {
     expect(screen.queryByRole("button", { name: "创作" })).toBeNull();
     expect(document.querySelector(".ai-workbench")).toBeTruthy();
     expect(screen.getByLabelText("AI 消息").getAttribute("placeholder")).toContain(session.title);
-    expect(readContent).toHaveBeenCalledWith(kind === "topic" ? filePath : `${project.dir}/${filePath}`);
+    expect(readContent).toHaveBeenCalledWith(kind === "project" ? `${project.dir}/${filePath}` : filePath);
   });
 
   it("keeps a retired session usable when its original file no longer exists", async () => {

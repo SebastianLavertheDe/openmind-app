@@ -23,7 +23,7 @@ class BriefSectionTests(unittest.TestCase):
                     item('Post-A', 'post', 'x_industry'), item('Article-B', 'article', 'Science'),
                     item('Article-C', 'article', 'AI'), item('Post-B', 'post', 'x_other')]
         before = json.dumps(selected)
-        text = brief.render('20261110', 'summary', selected, METADATA, LABELS['zh'])
+        text = brief.render('20261110', selected, METADATA, LABELS['zh'])
         self.assertEqual(re.findall(r'^## (.+)$', text, re.M),
                          ['🧵 当天 Post 总结', '💬 Reddit 热帖', '📚 AI', '📚 Science'])
         self.assertEqual(re.findall(r'^### (.+)$', text, re.M),
@@ -42,19 +42,12 @@ class BriefSectionTests(unittest.TestCase):
     def test_empty_source_sections_are_omitted_and_labels_are_localized(self):
         for language, labels in LABELS.items():
             with self.subTest(language=language):
-                text = brief.render('20261110', 'summary', [item('Post', 'post', 'x_models')], METADATA, labels)
+                text = brief.render('20261110', [item('Post', 'post', 'x_models')], METADATA, labels)
                 self.assertEqual(re.findall(r'^## (.+)$', text, re.M), [f'🧵 {labels["posts_section"]}'])
-                text = brief.render('20261110', 'summary', [item('Reddit', 'reddit', 'AI')], METADATA, labels)
+                text = brief.render('20261110', [item('Reddit', 'reddit', 'AI')], METADATA, labels)
                 self.assertEqual(re.findall(r'^## (.+)$', text, re.M), [f'💬 {labels["reddit_section"]}'])
-        text = brief.render('20261110', 'summary', [], METADATA, LABELS['zh'])
+        text = brief.render('20261110', [], METADATA, LABELS['zh'])
         self.assertNotRegex(text, r'(?m)^## ')
-
-    def test_topic_render_keeps_selection_order(self):
-        selected = [item('Article', 'article', 'AI'), item('Post', 'post', 'Startup'), item('Reddit', 'reddit', 'AI')]
-        text = brief.render('20261110', 'topics', selected, METADATA, LABELS['zh'])
-        self.assertEqual(re.findall(r'^### (.+)$', text, re.M), ['Article', 'Post', 'Reddit'])
-        self.assertNotIn('## 🧵', text)
-        self.assertNotIn('## 💬', text)
 
 
 if __name__ == '__main__': unittest.main()

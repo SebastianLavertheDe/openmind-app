@@ -171,9 +171,9 @@ describe("getOverview", () => {
     expect(overview.metrics.posts).toBe(3); // max(countPosts=3, xPosts=1) = 3
     expect(overview.metrics.reddit).toBe(1);
     expect(overview.metrics.summaries).toBe(1);
-    // pipeline collect 应 complete(articles+posts+reddit > 0)
-    expect(overview.pipeline.find((p) => p.id === "collect")?.complete).toBe(true);
-    expect(overview.pipeline.find((p) => p.id === "summary")?.complete).toBe(true);
+    expect(overview.metrics).not.toHaveProperty("topics");
+    expect(overview.recent.map(file => file.name)).not.toContain(`${DATE}_daily_topic.md`);
+    expect(overview.pipeline.map(({ id, complete }) => [id, complete])).toEqual([["collect", true], ["summary", true]]);
   });
 
   it("空 repo 时 metrics 全 0,pipeline 全 incomplete", () => {

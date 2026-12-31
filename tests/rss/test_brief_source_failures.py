@@ -59,7 +59,7 @@ class BriefSourceFailureTests(unittest.TestCase):
                     self.fail('Daily summaries must not make a selection request.')
                 diagnostics = io.StringIO()
                 with patch.object(brief, 'call_provider_text', model), contextlib.redirect_stderr(diagnostics):
-                    result = brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+                    result = brief.generate(root, '20261109', PREFERENCES, provider=PROVIDER)
                 self.assertEqual(seen, ['Before', 'Broken marker', 'After'])
                 self.assertEqual(result['status'], 'partial')
                 self.assertEqual(result['selected'], 2)
@@ -97,10 +97,10 @@ class BriefSourceFailureTests(unittest.TestCase):
                 return json.dumps({**ANSWER, 'translated_title': source['title']})
             self.fail('Unexpected non-source model request.')
         with patch.object(brief, 'call_provider_text', model), contextlib.redirect_stderr(io.StringIO()):
-            first = brief.generate(self.root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+            first = brief.generate(self.root, '20261109', PREFERENCES, provider=PROVIDER)
             previous = self.output(self.root).read_bytes()
             broken = False
-            second = brief.generate(self.root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+            second = brief.generate(self.root, '20261109', PREFERENCES, provider=PROVIDER)
         self.assertEqual(first['status'], 'partial')
         self.assertEqual(second['status'], 'succeeded')
         self.assertEqual(second['selected'], 3)
@@ -122,7 +122,7 @@ class BriefSourceFailureTests(unittest.TestCase):
             self.fail('Unexpected non-source model request.')
         with patch.object(sys, 'argv', args), patch.object(brief, 'resolve_provider', return_value=PROVIDER), \
                 patch.object(brief, 'call_provider_text', model), contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(brief.main('summary'), 0)
+            self.assertEqual(brief.main(), 0)
         result = json.loads((run / 'result.json').read_text())
         self.assertEqual(result['status'], 'partial')
         self.assertEqual(len(result['failedSources']), 1)
@@ -145,7 +145,7 @@ class BriefSourceFailureTests(unittest.TestCase):
             return '{invalid'
         with patch.object(sys, 'argv', args), patch.object(brief, 'resolve_provider', return_value=PROVIDER), \
                 patch.object(brief, 'call_provider_text', model), contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(brief.main('summary'), 1)
+            self.assertEqual(brief.main(), 1)
         result = json.loads((run / 'result.json').read_text())
         self.assertEqual(result['status'], 'failed')
         self.assertEqual(len(result['failedSources']), 2)
@@ -171,7 +171,7 @@ class BriefSourceFailureTests(unittest.TestCase):
                         raise AIProviderError('fixture-secret', status_code=status, response_text='fixture-secret')
                     return json.dumps(ANSWER)
                 with patch.object(brief, 'call_provider_text', model), self.assertRaises(AIProviderError):
-                    brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+                    brief.generate(root, '20261109', PREFERENCES, provider=PROVIDER)
                 self.assertEqual(seen, ['Before', 'Broken marker'])
                 self.assertEqual(output.read_text(), 'Previous summary')
 
@@ -193,16 +193,10 @@ class BriefSourceFailureTests(unittest.TestCase):
             self.assertNotIn('CANDIDATES:\n', prompt)
             return json.dumps({'items': [], 'document': LABELS})
         with patch.object(brief, 'call_provider_text', model), contextlib.redirect_stderr(io.StringIO()):
-            result = brief.generate(self.root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+            result = brief.generate(self.root, '20261109', PREFERENCES, provider=PROVIDER)
         self.assertEqual(result['status'], 'partial')
         self.assertEqual(result['selected'], 1)
         self.assertEqual({r['path'] for r in result['failedSources']}, {'article/20261109/1.md', 'reddit/20261109/items.md'})
-
-    def test_topics_keep_existing_invalid_response_policy(self):
-        self.sources(self.root)
-        with patch.object(brief, 'call_provider_text', return_value='{invalid') as model, self.assertRaises(ValueError):
-            brief.generate(self.root, '20261109', 'topics', PREFERENCES, provider=PROVIDER)
-        self.assertEqual(model.call_count, 1)
 
 
 if __name__ == '__main__': unittest.main()

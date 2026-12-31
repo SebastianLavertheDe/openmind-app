@@ -33,7 +33,7 @@ class LocalAssemblyTests(unittest.TestCase):
                                    'category': 'AI' if i % 2 else 'Science'})
 
             with patch.object(brief, 'call_provider_text', model) as _:
-                result = brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+                result = brief.generate(root, '20261109', PREFERENCES, provider=PROVIDER)
             self.assertEqual(result['selected'], 205)
             output = root / result['path']
             before = output.read_bytes()
@@ -49,33 +49,33 @@ class LocalAssemblyTests(unittest.TestCase):
             self.assertEqual(len(list((root / '.agent/skill-data/brief-generation/cache').glob('*.json'))), 205)
 
             with patch.object(brief, 'call_provider_text', side_effect=AssertionError('Unexpected model call')) as model:
-                rerun = brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+                rerun = brief.generate(root, '20261109', PREFERENCES, provider=PROVIDER)
             model.assert_not_called()
             self.assertEqual(rerun['selected'], 205)
             self.assertEqual(next((root / 'daily-summary/.versions/20261109').glob('*.md')).read_bytes(), before)
 
-    def test_private_sources_follow_restored_versions_and_failed_writes_preserve_output(self):
+    def test_failed_document_write_preserves_previous_summary(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {}, clear=True):
             root = Path(temporary)
             folder = root / 'article/20261109'; folder.mkdir(parents=True)
             source = folder / 'article.md'
             source.write_text('# Original\nFirst source', encoding='utf-8')
             with patch.object(brief, 'call_provider_text', return_value=json.dumps({**ANSWER, 'translated_title': 'Original'})):
-                result = brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
+                result = brief.generate(root, '20261109', PREFERENCES, provider=PROVIDER)
             output = root / result['path']
-            original = output.read_text()
-            source.write_text('# Revised\nSecond source', encoding='utf-8')
-            with patch.object(brief, 'call_provider_text', return_value=json.dumps({**ANSWER, 'translated_title': 'Revised'})):
-                brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
-            revised = output.read_text()
-            self.assertEqual(brief.legacy_summary_candidates(root, '20261109')[0]['title'], 'Revised')
-            output.write_text(original, encoding='utf-8')
-            self.assertEqual(brief.legacy_summary_candidates(root, '20261109')[0]['title'], 'Original')
-            output.write_text(revised, encoding='utf-8')
-            with patch.object(brief, 'write_json', side_effect=OSError('Disk full')):
-                with self.assertRaises(OSError): brief.generate(root, '20261109', 'summary', PREFERENCES, provider=PROVIDER)
-            self.assertEqual(output.read_text(), revised)
-            self.assertEqual(brief.legacy_summary_candidates(root, '20261109')[0]['title'], 'Revised')
+            original = output.read_bytes()
+            atomic_write = brief.atomic_write
+
+            def write(path, content):
+                if path == output:
+                    raise OSError('Disk full')
+                atomic_write(path, content)
+
+            with patch.object(brief, 'atomic_write', side_effect=write):
+                with self.assertRaisesRegex(OSError, 'Disk full'):
+                    brief.generate(root, '20261109', PREFERENCES, provider=PROVIDER)
+            self.assertEqual(output.read_bytes(), original)
+            self.assertEqual(next((root / 'daily-summary/.versions').rglob('*.md')).read_bytes(), original)
 
     def test_localization_never_receives_articles_and_is_cached_before_source_processing(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {}, clear=True):
@@ -95,8 +95,8 @@ class LocalAssemblyTests(unittest.TestCase):
                 return json.dumps({'document': labels})
             snapshot = {**PREFERENCES, 'text': 'Répondre uniquement en français'}
             with patch.object(brief, 'call_provider_text', model):
-                result = brief.generate(root, '20261109', 'summary', snapshot, provider=PROVIDER)
-                brief.generate(root, '20261109', 'summary', snapshot, provider=PROVIDER)
+                result = brief.generate(root, '20261109', snapshot, provider=PROVIDER)
+                brief.generate(root, '20261109', snapshot, provider=PROVIDER)
             self.assertEqual(len(calls), 2)
             self.assertIn('Localize daily summary document labels only', calls[0])
             self.assertIn('SOURCE:\n', calls[1])

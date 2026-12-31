@@ -28,7 +28,7 @@ export const electronMessages = {
     }
   },
   dialogs: { importOpml: "Import OPML", selectProjectFile: "Select a project file", selectOpenmindFile: "Select an openmind file", exportMarkdown: "Export Markdown" },
-  pipeline: { collect: "Content collection", summary: "Daily summary", topic: "Topic generation", },
+  pipeline: { collect: "Content collection", summary: "Daily summary", },
   source: { localFile: "Local file", webPage: "Web page", customFrequencyDaily: "Daily", frequencyPipeline: "Daily pipeline", collectorInterrupted: "Collection was interrupted. Please retry." },
   brief: { },
   provider: { nativeLabel: (label: string) => `${label} · Local`, wslLabel: (label: string, distro: string) => `${label} · WSL ${distro}` },

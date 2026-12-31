@@ -200,12 +200,10 @@ app.whenReady().then(async () => {
   await click('总结偏好'); await ready('.daily-preferences-settings textarea'); await capture('preferences');
   const summaryFields = await js(`[...document.querySelectorAll('.daily-preferences-panel label')].map(label => label.textContent)`);
   assert.deepEqual(summaryFields.slice(1), ['category']);
-  assert.equal(await js(`document.querySelector('.daily-preferences-actions button').textContent.trim()`), '恢复默认 prompt');
+  assert.deepEqual(await js(`[...document.querySelectorAll('.daily-preferences-settings button')].map(button => button.textContent.trim())`), ['恢复默认 prompt', '保存']);
   assert.equal(await js("document.querySelectorAll('.daily-preferences-editor [role=tab]').length"), 0);
-  assert.equal(await js("document.querySelectorAll('.topic-platform-editor').length"), 0);
   assert.match(await js("document.querySelector('.daily-preferences-settings textarea').value"), /忠实总结/);
   assert.equal(await js(`document.querySelectorAll('.daily-preferences-settings input[type="date"]').length`), 0, 'Preferences must not contain a generation date');
-  assert.equal(await js(`[...document.querySelectorAll('.daily-preferences-settings button')].some(button => ['生成总结', '生成选题'].includes(button.textContent.trim()))`), false, 'Preferences must only edit and save preferences');
   assert.equal(await js(`document.querySelector('.settings-page').dataset.settingsSection`), 'brief-preferences');
   assert.equal(await js(`document.querySelector('.settings-nav-button[data-section-id="brief-preferences"]').closest('.settings-nav-group').textContent.includes('数据与会话')`), true);
   assert.equal(await js(`!!document.querySelector('[role="dialog"]')`), false, 'Preferences edit directly in settings');

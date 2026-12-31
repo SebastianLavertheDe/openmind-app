@@ -104,7 +104,7 @@ function checkBareTransitions() {
 const KNOWN_PRESS_CLASSES = [
   "primary-button", "danger-button", "icon-button", "icon-text-button",
   "filter-tabs", "session-filters", "document-tabs", "ui-tabs", "ui-segmented",
-  "topic-list", "dashboard-topic-list", "item-list", "workspace-card",
+  "item-list", "workspace-card",
   "source-delete", "change-actions", "approval-card", "reader-header",
   "settings-control", "document-detail-header", "pane-header", "session-actions",
   "conversation-header", "message-meta", "markdown-code-block", "nav-collapse-button",
@@ -121,7 +121,7 @@ const KNOWN_PRESS_CLASSES = [
   "toast-action", "toast-close", "confirm-cancel", "confirm-confirm",
   "nav-recent-toggle", "repo-required",
   "document-file-list", "skill-run-button", "skill-card", "automation-rule",
-  "brief-action", "topic-card", "metric-card", "ui-metric-card",
+  "brief-action", "metric-card", "ui-metric-card",
   "ui-data-sort-button", "ui-context-dismiss", "ui-collapsed-pane",
   "ai-file-save", "danger-icon", "session-overflow", "global-search-trigger",
   "search-result", "search-prev", "search-next", "search-close",

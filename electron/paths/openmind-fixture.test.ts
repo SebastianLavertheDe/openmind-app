@@ -5,7 +5,7 @@ import { buildAnonymousOpenmindFixture, disposeFixture, type BuiltFixture } from
 
 let fixture: BuiltFixture | null = null;
 beforeEach(() => {
-  fixture = buildAnonymousOpenmindFixture("openmind-upgrade-fixture-", { legacyCreative: true });
+  fixture = buildAnonymousOpenmindFixture("openmind-upgrade-fixture-", { legacyContent: true });
 });
 afterEach(() => {
   if (fixture) {
@@ -19,10 +19,10 @@ describe("buildAnonymousOpenmindFixture", () => {
     const fresh = buildAnonymousOpenmindFixture();
     try {
       expect(fs.existsSync(path.join(fresh.root, "creative"))).toBe(false);
-      expect(fs.existsSync(path.join(fresh.root, "daily-topic"))).toBe(true);
+      expect(fs.existsSync(path.join(fresh.root, "daily-topic"))).toBe(false);
     } finally { disposeFixture(fresh); }
   });
-  it("creates all current content top-level dirs", () => {
+  it("includes current content and historical directories in the upgrade fixture", () => {
     for (const d of ["article", "creative", "daily-summary", "daily-topic", "post", "reddit", "wiki"]) {
       expect(fs.existsSync(path.join(fixture!.root, d))).toBe(true);
     }

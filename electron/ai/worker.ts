@@ -1,5 +1,6 @@
 import { RunScheduler } from "./scheduler";
 import { AUTO_MODEL } from "../../shared/model-catalog";
+import { GenerateDailyBriefInputSchema } from "../../shared/rss-contracts";
 import { setLocale, type Locale } from "../../shared/messages";
 
 type WorkerRequest = { id: string; method: string; args: unknown[]; locale?: Locale; type?: string };
@@ -56,7 +57,7 @@ async function dispatch(request: WorkerRequest): Promise<unknown> {
     case "prewarm": return scheduler.prewarmClaude(typeof first === "string" ? first : undefined);
     case "skill-run-list": return scheduler.listSkillRuns();
     case "rss-run": return scheduler.runRss(first as never);
-    case "brief-run": return scheduler.runDailyBrief(first as never);
+    case "brief-run": return scheduler.runDailyBrief(GenerateDailyBriefInputSchema.parse(first));
     case "skill-run-get": return scheduler.getSkillRun(String(first));
     case "skill-run-events": return scheduler.getSkillRunEvents(String(first));
     case "skill-run-events-page": return scheduler.getSkillRunEventsPage(String(first), (second || {}) as never);

@@ -21,7 +21,6 @@ import { BUILTIN_SKILL_IDS } from "../../shared/skill-registry";
 
 const roots: string[] = [];
 let internalSkillsRoot = "";
-const BRIEF_LABELS = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../tests/rss/fixtures/brief-labels.json"), "utf8"));
 const realSkillIt = it;
 const linuxRealSkillIt = it.skipIf(process.platform !== "linux");
 const ORIGINAL_WORKSPACE_ROOT = process.env.OPENMIND_WORKSPACE_ROOT;
@@ -862,28 +861,19 @@ describe("InstalledSkillExecutionResolver", () => {
             authorization: String(req.headers.authorization || ""),
             body: Buffer.concat(chunks).toString("utf8")
           });
-          const response = {
-            keep: true, items: [{ index: 1, reason: "Useful content" }],
-            document: BRIEF_LABELS.zh,
-            translated_title: "链路测试文章",
-            summary: "本地 Provider 用固定 JSON 响应验证 RSS、总结和选题之间的运行时交接。",
-            key_points: ["三个 Skill 共享同一个 openmindRoot 和 rootGeneration"],
-            category: "AI",
-            score: 90,
-            wechat: [1],
-            reddit: [{ index: 1, reason: "本地链路测试条目" }],
-            overview: "本地 Provider 已完成帖子摘要测试。",
-            themes: ["Provider Profile 连接"],
-            highlights: []
-          };
           const summaryResponse = {
-            translated_title: response.translated_title, summary: response.summary, key_points: response.key_points,
-            category: response.category, score: response.score
+            translated_title: "链路测试文章",
+            summary: "本地 Provider 用固定 JSON 响应验证文章摘要。",
+            key_points: ["两个 Skill 共享同一个 openmindRoot 和 rootGeneration"],
+            category: "AI",
+            score: 90
+          };
+          const redditResponse = {
+            items: [{ index: 1, keep: true, summary: "测试帖子的摘要", category: "", score: 80 }]
           };
           const body = JSON.parse(providerRequests.at(-1)!.body);
           const prompt = (body.messages || []).map((message: { content: string }) => message.content).join("\n");
-          const editorial = require("../../scripts/fixtures/topic-provider-response.cjs")(prompt, "zh");
-          const result = editorial || (prompt.includes("SOURCE:\n") ? summaryResponse : response);
+          const result = prompt.includes("Independent Reddit digest.") ? redditResponse : summaryResponse;
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({
             choices: [{ message: { content: JSON.stringify(result) } }]
@@ -900,7 +890,7 @@ describe("InstalledSkillExecutionResolver", () => {
     expect(port).toBeGreaterThan(0);
 
     try {
-      // Build ONE shared fixture and install all three packages into it. The
+      // Build one shared fixture and install both packages into it. The
       // skills share the same openmindRoot + rootGeneration (same snapshot).
       const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "openmind-chain-"));
       roots.push(fixtureRoot);
@@ -909,10 +899,7 @@ describe("InstalledSkillExecutionResolver", () => {
       const openmindRoot = path.join(fixtureRoot, "openmind");
       fs.mkdirSync(openmindRoot, { recursive: true });
       bindTestProvider(openmindRoot, port, "mock-credential-for-credential-token");
-      // Seed an article so the summarizer has content to process and reaches
-      // the _write_full_summary_file path. Without AI keys the per-article
-      // summarization no-ops (returns None), but the summary file is still
-      // written with whatever cached/reddit content exists.
+      // Seed an article alongside the Reddit source to cover both summary paths.
       fs.mkdirSync(path.join(openmindRoot, "article", "20260805"), { recursive: true });
       fs.writeFileSync(
         path.join(openmindRoot, "article", "20260805", "chained-article.md"),
@@ -927,10 +914,6 @@ describe("InstalledSkillExecutionResolver", () => {
         prepareEnvironment: async () => undefined
       });
 
-      // Both AI-backed packages require a Provider Profile + bound credential.
-      // Point them at the same local OpenAI-compatible endpoint so the chain
-      // verifies actual environment injection and JSON response handling
-      // without contacting an external provider.
       const resolver = new InstalledSkillExecutionResolver(packages, runtime, openmindRoot, 1);
 
       // Install reddit-fetcher with the localhost config overlay.
@@ -1010,6 +993,7 @@ describe("InstalledSkillExecutionResolver", () => {
           ...broker.events(summaryRun.id).map((event) => `${event.stream || event.state || "event"}: ${event.text || ""}`)
         ].join("\n"));
       }
+      expect(summaryText).toContain("测试帖子的摘要");
       expect(summaryCompleted.artifacts.some(
         (a) => a.declared && (a.logicalPath || "").includes("daily-summary/20260805_daily_summary.md")
       )).toBe(true);

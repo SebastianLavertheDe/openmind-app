@@ -314,9 +314,6 @@ export const featureMessages = {
       selectDescription: "Choose a file on the left to preview or edit it on the right.",
       fileLabel: (date: string) => `${date} daily brief`
     },
-    metrics: {
-      topicCandidates: (n: number) => `${n} candidates`
-    },
     source: {
       export: "Export"
     },
@@ -798,13 +795,6 @@ export const featureMessages = {
           { title: "Group topics", detail: "Group by tags and content similarity" },
           { title: "Generate brief", detail: "Use AI with Kill the AI Tone guidelines" },
           { title: "Save to library", detail: "openmind/daily-summary/${date}_daily_summary.md" }
-        ]
-      },
-      classify: {
-        steps: [
-          { title: "Read new materials", detail: "Process only items from this collection run" },
-          { title: "Add missing tags", detail: "Match existing topics and source types" },
-          { title: "Generate topic candidates", detail: "Save to the daily-topic folder" }
         ]
       },
       rss: {

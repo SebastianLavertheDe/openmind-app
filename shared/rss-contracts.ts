@@ -25,6 +25,8 @@ export const RssSourceInputSchema = z.object({ name: z.string().trim().min(1).ma
 export const RssSourcePatchSchema = z.object({ id: RssSourceSchema.shape.id, revision: z.number().int().positive(), name: z.string().trim().min(1).max(200).optional(), group: RssSourceSchema.shape.group.optional(), inputUrl: RssUrlSchema.optional(), selectedFeedUrl: RssUrlSchema.optional(), enabled: z.boolean().optional() });
 export const RssDetectionSchema = z.object({ kind: z.enum(["website", "feed"]), inputUrl: RssUrlSchema, resolvedFeedUrl: RssUrlSchema.nullable(), adapterId: z.string(), candidates: z.array(z.object({ title: z.string(), url: RssUrlSchema })).default([]) });
 export const RssRunInputSchema = z.object({ mode: z.enum(["sync", "collect", "pipeline"]).default("pipeline"), sourceId: RssSourceSchema.shape.id.optional(), date: z.string().regex(/^\d{8}$/).optional() });
+export const GenerateDailyBriefInputSchema = z.object({ date: z.string().regex(/^\d{8}$/) }).strict();
+export type GenerateDailyBriefInput = z.infer<typeof GenerateDailyBriefInputSchema>;
 export type RssSource = z.infer<typeof RssSourceSchema>;
 export type RssDocument = z.infer<typeof RssDocumentSchema>;
 /** Main-process filesystem facts for display; never persisted in sources.json. */

@@ -1,5 +1,7 @@
 # RSS 与 Skills 收敛到 OpenMind 的修改计划
 
+> 本文记录迁入时的功能与验收结果。内置每日选题已退役，当前使用方式见 [RSS 与 Skills 使用指南](RSS_AND_SKILLS_GUIDE.md#总结偏好)。
+
 > 2026-11-05：本文保留迁入历史。创作工作台及下文五个创作生产包随后退役，当前分发为 10 个原生包与 21 个 Agent 预设；以 `RSS_AND_SKILLS_GUIDE.md` 和 `CREATIVE_MODE_REMOVAL_PLAN.md` 为准。
 
 > 2026-11-06：运行报告、视频烧录字幕及图片风格编辑/幻灯片/视频/网页制作的 7 个配置式预设随后移除；10 个 handraw-style 图像预设继续保留，当前分发为 8 个原生包与 14 个 Agent 预设。下文保留迁入时的记录；当前清单以 `RSS_AND_SKILLS_GUIDE.md` 为准。

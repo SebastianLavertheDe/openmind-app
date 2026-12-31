@@ -248,7 +248,7 @@ describe("provider contracts", () => {
       openmindRoot: "\\\\wsl$\\Ubuntu\\home\\test-user\\work\\openmind-data",
       cwd: "\\\\wsl$\\Ubuntu\\home\\test-user\\work\\openmind-data"
     } as ProviderRunContext;
-    const file = "//wsl.localhost/Ubuntu/home/test-user/work/openmind-data/.agent/skills/cctools/daily-topic-selector/SKILL.md";
+    const file = "//wsl.localhost/Ubuntu/home/test-user/work/openmind-data/.agent/skills/cctools/daily-article-summarizer/SKILL.md";
     const decision = decideClaudePermission(autoWslContext, "Bash", { command: `cat "${file}"` }, file);
 
     expect(decision.behavior).toBe("allow");

@@ -43,7 +43,7 @@ app.whenReady().then(async () => {
       };
       createRoot(document.getElementById('root')).render(<WechatExportDialog open
         projectName="测试项目" outputPath="outputs/report.md" title="AI 内容创作工作站 — 产品设计文档"
-        markdown={'## 1. 产品概述\\n\\nAI 内容创作工作站面向独立创作者与小型内容团队，将信息采集、智能摘要、选题推荐和稿件创作整合在一个统一界面中。\\n\\n### 目标用户画像\\n\\n- 关注技术趋势的内容创作者\\n- 希望专注写作的小型团队\\n\\n> 从灵感到成品，让每一次创作更从容。\\n\\n## 2. 核心设计原则\\n\\n**本地优先** · 内容保存在自己的电脑中。\\n\\n**流畅创作** · 在同一个工作空间完成整理与写作。\\n\\n| 能力 | 状态 |\\n| --- | --- |\\n| 主题排版 | 已支持 |\\n| 草稿推送 | 待配置账号 |'}
+        markdown={'## 1. 产品概述\\n\\nAI 内容创作工作站面向独立创作者与小型内容团队，将信息采集、智能摘要和稿件创作整合在一个统一界面中。\\n\\n### 目标用户画像\\n\\n- 关注技术趋势的内容创作者\\n- 希望专注写作的小型团队\\n\\n> 从灵感到成品，让每一次创作更从容。\\n\\n## 2. 核心设计原则\\n\\n**本地优先** · 内容保存在自己的电脑中。\\n\\n**流畅创作** · 在同一个工作空间完成整理与写作。\\n\\n| 能力 | 状态 |\\n| --- | --- |\\n| 主题排版 | 已支持 |\\n| 草稿推送 | 待配置账号 |'}
         onClose={() => {}} />);
     `, resolveDir: path.join(root, "renderer", "src"), loader: "tsx" },
     bundle: true, outfile: path.join(output, "fixture.js"), platform: "browser", format: "iife",

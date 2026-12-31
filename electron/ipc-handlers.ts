@@ -55,7 +55,7 @@ import { AutomationRuleInputSchema } from "../shared/automation-contracts";
 import { RssService } from "./rss/rss-service";
 import { RssHistoryService } from "./rss/rss-history-service";
 import { RssEntriesService } from "./rss/rss-entries-service";
-import { RssSourceInputSchema, RssSourcePatchSchema, RssRunInputSchema, RssUrlSchema, RssEntriesQuerySchema, RssRunsQuerySchema, RssRunEventsQuerySchema } from "../shared/rss-contracts";
+import { GenerateDailyBriefInputSchema, RssSourceInputSchema, RssSourcePatchSchema, RssRunInputSchema, RssUrlSchema, RssEntriesQuerySchema, RssRunsQuerySchema, RssRunEventsQuerySchema } from "../shared/rss-contracts";
 import { installBuiltinDefault } from "./skills/builtin-default-packages";
 import { SaveDailyBriefPreferencesSchema } from "../shared/daily-brief-preferences";
 import {
@@ -252,7 +252,13 @@ export function createIpcHandlerEntries(ctx: IpcMainContext): IpcHandlerEntry[] 
     { channel: C.runRss, handler: input => projectAdmission.run(async () => { const value = RssRunInputSchema.parse(input); rss().repository.read(); const record = installBuiltinDefault(skillPackages(), "rss-article-saver"); skillPackages().setEnabled(record.key, record.digest, true); return ai().call("rss-run", value); }) },
     { channel: C.getDailyBriefPreferences, handler: () => rss().repository.preferences() },
     { channel: C.saveDailyBriefPreferences, handler: input => rss().repository.savePreferences(SaveDailyBriefPreferencesSchema.parse(input)) },
-    { channel: C.generateDailyBrief, handler: input => projectAdmission.run(async () => { const value = z.object({ date: z.string().regex(/^\d{8}$/), topics: z.literal(false).optional() }).parse(input); const record = installBuiltinDefault(skillPackages(), "daily-article-summarizer"); skillPackages().setEnabled(record.key, record.digest, true); return ai().call("brief-run", value); }) },
+    { channel: C.generateDailyBrief, handler: input => projectAdmission.run(async () => {
+      const value = GenerateDailyBriefInputSchema.parse(input);
+      const packages = skillPackages();
+      const record = installBuiltinDefault(packages, "daily-article-summarizer");
+      packages.setEnabled(record.key, record.digest, true);
+      return ai().call("brief-run", value);
+    }) },
     { channel: C.listSkillLibrary, handler: async () => (await library().snapshot()).entries },
     { channel: C.getSkillLibrarySnapshot, handler: refresh => library().snapshot(z.boolean().optional().parse(refresh) ?? false) },
     { channel: C.readSkillLibraryPrompt, handler: async id => {

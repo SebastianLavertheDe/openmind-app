@@ -311,9 +311,6 @@ export const featureMessages = {
       selectDescription: "点击左侧文件后，可在右侧预览或编辑具体内容。",
       fileLabel: (date: string) => `${date} 每日简报`
     },
-    metrics: {
-      topicCandidates: (n: number) => `${n} 个候选`
-    },
     source: {
       export: "导出"
     },
@@ -795,13 +792,6 @@ export const featureMessages = {
           { title: "主题聚类", detail: "按标签与内容相似度分组" },
           { title: "生成简报", detail: "调用 AI，遵守 Kill the AI Tone" },
           { title: "写入资料库", detail: "openmind/daily-summary/${date}_daily_summary.md" }
-        ]
-      },
-      classify: {
-        steps: [
-          { title: "读取新增资料", detail: "只处理本次采集产生的条目" },
-          { title: "补齐标签", detail: "映射到现有主题和来源类型" },
-          { title: "生成候选选题", detail: "输出到 daily-topic 目录" }
         ]
       },
       rss: {

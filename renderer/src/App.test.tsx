@@ -658,13 +658,13 @@ describe("App bootstrap", () => {
     expect(screen.getByRole("button", { name: "展开 AI 侧栏" })).toBeTruthy();
   }, 15_000);
 
-  it.each(["每日简报"] as const)("opens companion file references inside %s while keeping the file list", async (page) => {
-    const path = "openmind/daily-topic/20260728_daily_topic.md";
+  it("opens companion file references inside the daily brief while keeping the file list", async () => {
+    const path = "openmind/article/reference.md";
     const briefPath = "openmind/daily-summary/20260728_daily_summary.md";
     const openPath = vi.fn(async (value: string) => value);
     const readContent = vi.fn(async (requestedPath: string) => ({
       path: requestedPath,
-      name: requestedPath === path ? "20260728_daily_topic.md" : "20260728_daily_summary.md",
+      name: requestedPath === path ? "reference.md" : "20260728_daily_summary.md",
       content: requestedPath === path ? "# 左侧文件预览" : "# 当前每日简报",
       ext: "md",
       truncated: false
@@ -679,7 +679,7 @@ describe("App bootstrap", () => {
       providerId: "codex-native",
       permissionProfile: "auto",
       status: "completed",
-      prompt: "生成选题",
+      prompt: "打开参考资料",
       contexts: [],
       turnContext: null,
       workspacePath: null,
@@ -711,7 +711,7 @@ describe("App bootstrap", () => {
         projectId: "project-1",
         scope: { type: "workspace" },
         projectRoot: "/project",
-        title: "每日选题",
+        title: "参考资料",
         provider: "codex",
         providerId: "codex-native",
         providerSessionId: null,
@@ -751,9 +751,9 @@ describe("App bootstrap", () => {
     });
 
     render(<App />);
-    await waitFor(() => expect(document.querySelector(".splash")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: page }));
+    fireEvent.click(await screen.findByRole("button", { name: "每日简报" }));
     const listSelector = ".brief-library-page .document-library-list";
+    await waitFor(() => expect(document.querySelector(listSelector)).toBeTruthy(), { timeout: LAZY_ROUTE_TIMEOUT_MS });
     const originalList = document.querySelector(listSelector);
     fireEvent.click(await screen.findByRole("button", { name: path }));
 

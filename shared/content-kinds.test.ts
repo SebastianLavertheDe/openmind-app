@@ -9,9 +9,9 @@ import {
 } from "./content-kinds";
 
 describe("LEGACY_KIND_MATCHERS", () => {
-  it("covers the five legacy content types with substring rules", () => {
+  it("covers the supported content types with substring rules", () => {
     const kinds = LEGACY_KIND_MATCHERS.map((m) => m.kind);
-    expect(kinds.sort()).toEqual(["article", "post", "reddit", "summary", "topic"]);
+    expect(kinds.sort()).toEqual(["article", "post", "reddit", "summary"]);
   });
 
   it("uses substrings that match the plural and singular forms", () => {
@@ -28,13 +28,13 @@ describe("content roots", () => {
     expect(CONTENT_DATE_ROOTS).toEqual(["openmind/article", "openmind/post", "openmind/reddit"]);
   });
   it("CONTENT_FILE_ROOTS are date-in-filename roots", () => {
-    expect(CONTENT_FILE_ROOTS).toEqual(["openmind/daily-summary", "openmind/daily-topic"]);
+    expect(CONTENT_FILE_ROOTS).toEqual(["openmind/daily-summary"]);
   });
 });
 
 describe("LEGACY_GET_CONTENT_ALL_KINDS", () => {
   it("keeps the plural IPC contract forms", () => {
-    expect(LEGACY_GET_CONTENT_ALL_KINDS).toEqual(["articles", "reddit", "posts", "summaries", "topics"]);
+    expect(LEGACY_GET_CONTENT_ALL_KINDS).toEqual(["articles", "reddit", "posts", "summaries"]);
   });
 });
 
@@ -43,8 +43,7 @@ describe("LEGACY_CONTENT_DATE_DIRECTORY_KINDS / FILE_ROOT_KINDS", () => {
     expect(LEGACY_CONTENT_DATE_DIRECTORY_KINDS.reddit).toEqual(["openmind", "reddit"]);
     expect(LEGACY_CONTENT_DATE_DIRECTORY_KINDS.posts).toEqual(["openmind", "post"]);
   });
-  it("maps summaries/topics to date-in-filename directories", () => {
+  it("maps summaries to their date-in-filename directory", () => {
     expect(LEGACY_CONTENT_FILE_ROOT_KINDS.summaries).toEqual(["openmind", "daily-summary"]);
-    expect(LEGACY_CONTENT_FILE_ROOT_KINDS.topics).toEqual(["openmind", "daily-topic"]);
   });
 });

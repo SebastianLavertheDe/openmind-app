@@ -26,7 +26,7 @@ export type ContentReadResult = {
 export type ContentOverview = {
   date: string;
   repoRoot: string;
-  metrics: { articles: number; posts: number; reddit: number; summaries: number; topics: number };
+  metrics: { articles: number; posts: number; reddit: number; summaries: number };
   pipeline: Array<{ id: string; label: string; complete: boolean }>;
   recent: ContentFileEntry[];
 };
@@ -101,7 +101,6 @@ function getOverview(date: string): ContentOverview {
     (name) => name.endsWith(".md")
   );
   const summary = listDatedFiles(path.join("openmind", "daily-summary"), date, ".md");
-  const topics = listDatedFiles(path.join("openmind", "daily-topic"), date, ".md");
 
   const posts = Math.max(countPosts(date), xPosts.length);
 
@@ -112,16 +111,13 @@ function getOverview(date: string): ContentOverview {
       articles: articles.length,
       posts,
       reddit: reddit.length,
-      summaries: summary.length,
-      topics: topics.length
+      summaries: summary.length
     },
     pipeline: [
       { id: "collect", label: messages.pipeline.collect, complete: articles.length + posts + reddit.length > 0 },
-      { id: "summary", label: messages.pipeline.summary, complete: summary.length > 0 },
-      { id: "topic", label: messages.pipeline.topic, complete: topics.length > 0 },
-
+      { id: "summary", label: messages.pipeline.summary, complete: summary.length > 0 }
     ],
-    recent: [...summary, ...topics, ...articles.slice(0, 3), ...xPosts.slice(0, 2), ...reddit.slice(0, 2)]
+    recent: [...summary, ...articles.slice(0, 3), ...xPosts.slice(0, 2), ...reddit.slice(0, 2)]
       .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt))
       .slice(0, 7)
   };

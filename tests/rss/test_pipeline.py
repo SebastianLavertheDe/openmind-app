@@ -21,7 +21,6 @@ sys.path.insert(0, str(PACKAGES))
 from src import rss_pipeline as rss
 from _shared import brief_generation as brief
 from _shared.brief_preferences import preference_digest
-from brief_fixtures import editorial_reply, TOPIC_LABELS
 
 BRIEF_LABELS = json.loads((Path(__file__).parent / 'fixtures/brief-labels.json').read_text(encoding='utf-8'))
 
@@ -496,65 +495,54 @@ class PreferencesTests(unittest.TestCase):
             calls = []
             def model(provider, prompt, **kwargs):
                 calls.append(prompt)
-                editorial = editorial_reply(prompt, choose=lambda candidates: [next(i for i, item in enumerate(candidates, 1) if ('design' in item['title'].lower()) == ('Design only' in prompt))])
-                if editorial is not None: return json.dumps(editorial)
                 if 'SOURCE:\n' in prompt:
                     source = json.loads(prompt.split('SOURCE:\n')[1])
                     return json.dumps({'translated_title': source['title'], 'summary': 'English research summary', 'key_points': ['Evidence'], 'category': source['title'], 'score': 90})
                 self.assertIn('Localize daily summary document labels only', prompt)
                 return json.dumps({'document': BRIEF_LABELS['en']})
-            provider = brief.resolve_provider if False else type('Provider', (), {'name': 'fixture', 'base_url': 'http://localhost', 'model': 'fixture-v1'})()
-            first = {'schemaVersion': 1, 'revision': 1, 'text': 'Design only, exclude science, English, at most 1 item', 'updatedAt': None}
-            second = {**first, 'revision': 2, 'text': 'Science only, exclude design, English, at most 1 item'}
+            provider = SimpleNamespace(name='fixture', base_url='http://localhost', model='fixture-v1')
+            first = {'schemaVersion': 1, 'revision': 1, 'text': 'English, one sentence per summary', 'updatedAt': None}
+            second = {**first, 'revision': 2, 'text': 'English, two sentences per summary'}
             with patch.object(brief, 'call_provider_text', model):
-                brief.generate(root, '20261027', 'summary', first, provider=provider); before = len(calls)
-                brief.generate(root, '20261027', 'summary', first, provider=provider); self.assertEqual(len(calls), before)
-                brief.generate(root, '20261027', 'topics', second, provider=provider)
-                result = (root / 'daily-topic/20261027_daily_topic.md').read_text(); self.assertIn('Science', result); self.assertNotIn('Design', result)
-                self.assertIn('Preferences revision: 2', result); self.assertGreater(len(calls), before)
+                brief.generate(root, '20261027', first, provider=provider); before = len(calls)
+                brief.generate(root, '20261027', first, provider=provider); self.assertEqual(len(calls), before)
+                result = brief.generate(root, '20261027', second, provider=provider)
+                output = (root / result['path']).read_text()
+                self.assertIn('**Preferences revision**: 2', output)
+                self.assertEqual(result['selected'], 2)
+                self.assertGreater(len(calls), before)
                 before = len(calls); (folder / 'science.md').write_text('# Science\nUpdated research with new measurements.')
-                brief.generate(root, '20261027', 'summary', second, provider=provider); self.assertGreater(len(calls), before)
-                before = len(calls); provider.model = 'fixture-v2'; brief.generate(root, '20261027', 'summary', second, provider=provider); self.assertGreater(len(calls), before)
+                brief.generate(root, '20261027', second, provider=provider); self.assertGreater(len(calls), before)
+                before = len(calls); provider.model = 'fixture-v2'; brief.generate(root, '20261027', second, provider=provider); self.assertGreater(len(calls), before)
             self.assertTrue(list((root / 'daily-summary/.versions/20261027').glob('*.md')))
             self.assertNotEqual(preference_digest(first), preference_digest(second))
 
     def test_document_language_covers_headings_labels_and_empty_selections(self):
         for language, preference in [('en', 'English only'), ('zh', '只用中文'), ('fr', 'Répondre uniquement en français')]:
-            for mode in ['summary', 'topics']:
-                for keep in [True, False]:
-                    with self.subTest(language=language, mode=mode, keep=keep), tempfile.TemporaryDirectory() as temporary:
-                        root = Path(temporary); folder = root / 'post/20261027'; folder.mkdir(parents=True)
-                        (folder / 'posts.json').write_text(json.dumps([{'content': 'Research with original observations.', 'url': 'https://example.org/research', 'author_name': 'Example Author'}]))
-                        snapshot = {'schemaVersion': 1, 'revision': 1, 'text': preference, 'updatedAt': None, 'topicPlatforms': []}
-                        labels = BRIEF_LABELS[language]
-                        def model(provider, prompt, **kwargs):
-                            if 'Extract sufficient factual detail' not in prompt: self.assertIn(preference, prompt)
-                            editorial = editorial_reply(prompt, language, choose=lambda candidates: [1] if keep else [])
-                            if editorial is not None: return json.dumps(editorial)
-                            if 'SOCIAL_SOURCES:\n' in prompt:
-                                return json.dumps({'items': [{'index': 1, 'keep': keep, 'summary': labels['summary'] if keep else '', 'category': 'x_research', 'score': 90}]})
-                            if 'SOURCE:\n' in prompt:
-                                return json.dumps({'translated_title': labels['summary'], 'summary': labels['summary'], 'key_points': [labels['key_points']], 'category': '', 'score': 90})
-                            return json.dumps({'items': [], 'document': labels})
-                        provider = type('Provider', (), {'name': 'fixture', 'base_url': 'http://localhost', 'model': 'v1'})()
-                        with patch.object(brief, 'call_provider_text', model):
-                            result = brief.generate(root, '20261027', mode, snapshot, provider=provider)
-                        text = (root / result['path']).read_text()
-                        if mode == 'summary':
-                            self.assertIn(f"# 20261027 {labels['summary_title']}", text)
-                            self.assertIn(f"**{labels['item_count']}**: {int(keep)}", text)
-                            for key in ['generated_at', 'preferences_revision'] + (['overview', 'themes', 'source_count', 'included_count', 'source_file'] if keep else []):
-                                self.assertIn(f'**{labels[key]}**:', text)
-                            if keep:
-                                self.assertIn('**Example Author**:', text)
-                                self.assertIn(f'[{labels["original_post"]}](<https://example.org/research>)', text)
-                        else:
-                            self.assertIn(TOPIC_LABELS[language]['report_title'], text)
-                            self.assertIn(f"> {TOPIC_LABELS[language]['item_count']}: {int(keep)}", text)
-                        if language != 'zh': self.assertFalse(any('\u4e00' <= character <= '\u9fff' for character in text))
-                        if mode == 'topics' and keep:
-                            metadata = json.loads(text.split('<!-- openmind-topics ', 1)[1].split(' -->', 1)[0])
-                            self.assertEqual(metadata['items'][0]['links'][0]['url'], 'https://example.org/research')
+            for keep in [True, False]:
+                with self.subTest(language=language, keep=keep), tempfile.TemporaryDirectory() as temporary:
+                    root = Path(temporary); folder = root / 'post/20261027'; folder.mkdir(parents=True)
+                    (folder / 'posts.json').write_text(json.dumps([{'content': 'Research with original observations.', 'url': 'https://example.org/research', 'author_name': 'Example Author'}]))
+                    snapshot = {'schemaVersion': 1, 'revision': 1, 'text': preference, 'updatedAt': None}
+                    labels = BRIEF_LABELS[language]
+                    def model(provider, prompt, **kwargs):
+                        self.assertIn(preference, prompt)
+                        if 'SOCIAL_SOURCES:\n' in prompt:
+                            return json.dumps({'items': [{'index': 1, 'keep': keep, 'summary': labels['summary'] if keep else '', 'category': 'x_research', 'score': 90}]})
+                        self.assertIn('Localize daily summary document labels only', prompt)
+                        return json.dumps({'document': labels})
+                    provider = SimpleNamespace(name='fixture', base_url='http://localhost', model='v1')
+                    with patch.object(brief, 'call_provider_text', model):
+                        result = brief.generate(root, '20261027', snapshot, provider=provider)
+                    text = (root / result['path']).read_text()
+                    self.assertIn(f"# 20261027 {labels['summary_title']}", text)
+                    self.assertIn(f"**{labels['item_count']}**: {int(keep)}", text)
+                    for key in ['generated_at', 'preferences_revision'] + (['overview', 'themes', 'source_count', 'included_count', 'source_file'] if keep else []):
+                        self.assertIn(f'**{labels[key]}**:', text)
+                    if keep:
+                        self.assertIn('**Example Author**:', text)
+                        self.assertIn(f'[{labels["original_post"]}](<https://example.org/research>)', text)
+                    if language != 'zh': self.assertFalse(any('\u4e00' <= character <= '\u9fff' for character in text))
 
     def test_missing_document_labels_preserve_previous_output_and_can_be_retried(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -563,7 +551,7 @@ class PreferencesTests(unittest.TestCase):
             output = root / 'daily-summary/20261027_daily_summary.md'; output.parent.mkdir(); output.write_text('My edited summary')
             snapshot = {'schemaVersion': 1, 'revision': 1, 'text': 'English only', 'updatedAt': None}
             provider = type('Provider', (), {'name': 'fixture', 'base_url': 'http://localhost', 'model': 'v1'})()
-            answer = {'items': [{'index': 1, 'reason': 'Evidence'}]}
+            answer = {}
             calls = []
             def model(provider, prompt, **kwargs):
                 calls.append(prompt)
@@ -572,11 +560,11 @@ class PreferencesTests(unittest.TestCase):
                 return json.dumps(answer)
             with patch.object(brief, 'call_provider_text', model):
                 with self.assertRaisesRegex(ValueError, 'document'):
-                    brief.generate(root, '20261027', 'summary', snapshot, provider=provider)
+                    brief.generate(root, '20261027', snapshot, provider=provider)
                 self.assertEqual(output.read_text(), 'My edited summary')
                 before = len(calls)
                 answer['document'] = BRIEF_LABELS['en']
-                brief.generate(root, '20261027', 'summary', snapshot, provider=provider)
+                brief.generate(root, '20261027', snapshot, provider=provider)
                 self.assertEqual(len(calls), before + 2)
             self.assertIn('Daily summary', output.read_text())
             self.assertEqual(next((root / 'daily-summary/.versions').rglob('*.md')).read_text(), 'My edited summary')
@@ -589,18 +577,19 @@ class PreferencesTests(unittest.TestCase):
             snapshot = {'schemaVersion': 1, 'revision': 1, 'text': 'Répondre uniquement en français', 'updatedAt': None}
             provider = type('Provider', (), {'name': 'fixture', 'base_url': 'http://localhost', 'model': 'v1'})()
             def model(provider, prompt, **kwargs):
-                editorial = editorial_reply(prompt, 'fr')
-                if editorial is not None: return json.dumps(editorial)
                 if 'SOURCE:\n' in prompt:
                     return json.dumps({'translated_title': 'Recherche', 'summary': 'Observations originales', 'key_points': [], 'category': 'Recherche', 'score': 90})
-                return json.dumps({'items': [{'index': 1, 'reason': 'Pertinent'}], 'document': BRIEF_LABELS['fr']})
+                return json.dumps({'document': BRIEF_LABELS['fr']})
             with patch.object(brief, 'call_provider_text', model):
-                brief.generate(root, '20261027', 'summary', snapshot, provider=provider)
+                result = brief.generate(root, '20261027', snapshot, provider=provider)
+                output = root / result['path']
+                previous = output.read_text()
                 article.unlink()
-                candidates = brief.legacy_summary_candidates(root, '20261027')
-                self.assertEqual(candidates[0]['url'], 'https://example.org/research')
-                result = brief.generate(root, '20261027', 'topics', snapshot, provider=provider)
-            self.assertIn('https://example.org/research', (root / result['path']).read_text())
+                skipped = brief.generate(root, '20261027', snapshot, provider=provider)
+            self.assertEqual(skipped['reason'], 'no-content')
+            self.assertEqual(output.read_text(), previous)
+            self.assertIn('https://example.org/research', previous)
+
     def test_summary_defaults_and_failures_preserve_existing_document(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); folder = root / 'article/20261027'; folder.mkdir(parents=True)
@@ -609,7 +598,7 @@ class PreferencesTests(unittest.TestCase):
             snapshot = {'schemaVersion': 1, 'revision': 0, 'text': '', 'updatedAt': None}
             provider = type('Provider', (), {'name': 'fixture', 'base_url': 'http://localhost', 'model': 'v1'})()
             with patch.object(brief, 'call_provider_text', side_effect=RuntimeError('failed')):
-                with self.assertRaises(RuntimeError): brief.generate(root, '20261027', 'summary', snapshot, provider=provider)
+                with self.assertRaises(RuntimeError): brief.generate(root, '20261027', snapshot, provider=provider)
             self.assertEqual(output.read_text(), 'My edited summary')
             prompt = brief.summarize_prompt({'content': 'Gardening'}, snapshot)
             self.assertIn('中文', prompt)

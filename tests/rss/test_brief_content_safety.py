@@ -56,7 +56,7 @@ class BriefContentSafetyTests(unittest.TestCase):
                     self.fail('Daily summaries must not make a selection request.')
                 diagnostics = io.StringIO()
                 with patch.object(brief, 'call_provider_text', model), contextlib.redirect_stderr(diagnostics):
-                    result = brief.generate(self.root, '20261102', 'summary', PREFERENCES, provider=PROVIDER)
+                    result = brief.generate(self.root, '20261102', PREFERENCES, provider=PROVIDER)
                 self.assertEqual(result['status'], 'succeeded')
                 self.assertEqual(result['selected'], 2)
                 self.assertEqual(result['skippedSources'], [{'index': 2, 'path': 'article/20261102/2.md', 'reason': 'content-safety'}])
@@ -78,7 +78,7 @@ class BriefContentSafetyTests(unittest.TestCase):
         self.output.parent.mkdir(parents=True)
         self.output.write_text('Previous summary', encoding='utf-8')
         with patch.object(brief, 'call_provider_text', side_effect=refusal()) as model, contextlib.redirect_stderr(io.StringIO()):
-            result = brief.generate(self.root, '20261102', 'summary', PREFERENCES, provider=PROVIDER)
+            result = brief.generate(self.root, '20261102', PREFERENCES, provider=PROVIDER)
         self.assertEqual(result['status'], 'skipped')
         self.assertEqual(result['reason'], 'content-safety')
         self.assertEqual(len(result['skippedSources']), 2)
@@ -92,7 +92,7 @@ class BriefContentSafetyTests(unittest.TestCase):
         with patch.object(sys, 'argv', args), patch.object(brief, 'resolve_provider', return_value=PROVIDER), \
                 patch.object(brief, 'call_provider_text', side_effect=refusal()), \
                 contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(brief.main('summary'), 0)
+            self.assertEqual(brief.main(), 0)
         result = json.loads((run / 'result.json').read_text())
         self.assertEqual(result['status'], 'skipped')
         self.assertEqual(len(result['skippedSources']), 1)
@@ -108,10 +108,10 @@ class BriefContentSafetyTests(unittest.TestCase):
             with self.subTest(error=error.response_text), patch.object(brief, 'call_provider_text', side_effect=error):
                 if error.status_code == 401:
                     with self.assertRaises(AIProviderError):
-                        brief.generate(self.root, '20261102', 'summary', PREFERENCES, provider=PROVIDER)
+                        brief.generate(self.root, '20261102', PREFERENCES, provider=PROVIDER)
                 else:
                     with contextlib.redirect_stderr(io.StringIO()):
-                        result = brief.generate(self.root, '20261102', 'summary', PREFERENCES, provider=PROVIDER)
+                        result = brief.generate(self.root, '20261102', PREFERENCES, provider=PROVIDER)
                     self.assertEqual(result['status'], 'failed')
                     self.assertEqual(result['failedSources'][0]['reason'], 'provider-error')
                     self.assertEqual(result['skippedSources'], [])
@@ -120,26 +120,11 @@ class BriefContentSafetyTests(unittest.TestCase):
     def test_invalid_json_is_not_misclassified_as_a_safety_skip(self):
         self.sources(['Evidence'])
         with patch.object(brief, 'call_provider_text', return_value='{invalid JSON'), contextlib.redirect_stderr(io.StringIO()):
-            result = brief.generate(self.root, '20261102', 'summary', PREFERENCES, provider=PROVIDER)
+            result = brief.generate(self.root, '20261102', PREFERENCES, provider=PROVIDER)
         self.assertEqual(result['status'], 'failed')
         self.assertEqual(result['skippedSources'], [])
         self.assertEqual(result['failedSources'][0]['reason'], 'invalid-response')
         self.assertFalse(self.output.exists())
-
-    def test_topic_generation_receives_only_accepted_sources(self):
-        self.sources(['Rejected marker', 'Accepted'])
-        def model(provider, prompt, **kwargs):
-            source = json.loads(prompt.split('SOURCE:\n')[1])
-            if source['title'] == 'Rejected marker': raise refusal()
-            return json.dumps(ANSWER)
-        def topic_report(date, summaries, snapshot, provider, cache):
-            self.assertEqual([row['source']['title'] for row in summaries], ['Accepted'])
-            return '# Topics\n<!-- openmind-brief-metadata -->\nAccepted', summaries
-        with patch.object(brief, 'call_provider_text', model), patch('_shared.topic_generation.topic_report', topic_report), contextlib.redirect_stderr(io.StringIO()):
-            result = brief.generate(self.root, '20261102', 'topics', PREFERENCES, provider=PROVIDER)
-        self.assertEqual(result['status'], 'succeeded')
-        self.assertEqual(result['selected'], 1)
-        self.assertEqual(len(result['skippedSources']), 1)
 
 
 if __name__ == '__main__': unittest.main()

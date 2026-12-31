@@ -104,9 +104,10 @@ describe("ContentIndexStore 批量落盘", () => {
     const payload = structuredClone(writtenPayloads()[0]) as { items: Record<string, Record<string, unknown>> };
     const currentPaths = Object.keys(payload.items);
     const template = payload.items[currentPaths[0]];
-    const oldPaths = ["openmind/creative/中文/草稿.md", "creative/versions/v001.md", "creative\\assets\\notes.md"];
+    const oldPaths = ["openmind/creative/中文/草稿.md", "creative/versions/v001.md", "creative\\assets\\notes.md", "openmind/daily-topic/20200101_daily_topic.md"];
     for (const oldPath of oldPaths) {
-      payload.items[oldPath] = { ...template, id: oldPath, path: oldPath, date: "20200101", searchText: "legacy draft" };
+      payload.items[oldPath] = { ...template, id: oldPath, path: oldPath, date: "20200101", searchText: "legacy draft",
+        kind: oldPath.includes("/daily-topic/") ? "topic" : template.kind };
       const file = path.join(root, oldPath.replace(/^openmind\//, ""));
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, "original legacy bytes");
@@ -117,6 +118,7 @@ describe("ContentIndexStore 批量落盘", () => {
     writeJsonAtomicMock.mockClear();
 
     const upgraded = createStore();
+    expect(upgraded.availableContentDates()).not.toContain("20200101");
     expect(upgraded.searchContent("legacy draft")).toEqual([]);
     expect(upgraded.searchContent("needle", 1)).toHaveLength(1);
     const rewritten = writtenPayloads()[0].items as Record<string, unknown>;

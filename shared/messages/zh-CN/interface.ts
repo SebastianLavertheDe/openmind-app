@@ -6,7 +6,6 @@ export const interfaceMessages = {
     openDeliverable: "打开文件",
     previewMedia: "预览",
     mediaKind: { video: "视频", audio: "音频", image: "图片", file: "文件" },
-    recommendedTopic: "推荐选题",
     ready: "待发布",
     artifacts: "产物",
     workflow: "工作流",

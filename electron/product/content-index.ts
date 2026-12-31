@@ -24,14 +24,14 @@ import { quarantineCorruptState, statePath } from "./state-directory";
 // 递归遍历——逐键全量重扫不可接受。TTL 内直接复用内存索引；与
 // openmind-file-search 的索引 TTL 语义一致，内容改动最迟一个窗口后可见。
 const SEARCH_DATE_REFRESH_INTERVAL_MS = 30_000;
-const isLegacyCreativePath = (itemPath: string) => /^(?:openmind\/)?creative(?:\/|$)/i.test(itemPath.replaceAll("\\", "/"));
+const isRetiredContentPath = (itemPath: string) => /^(?:openmind\/)?(?:creative|daily-topic)(?:\/|$)/i.test(itemPath.replaceAll("\\", "/"));
 
 export class ContentIndexStore {
   private readonly contentIndexPath: string;
   // readContentIndex 解析结果按索引文件 mtime 缓存，避免每次 IPC/搜索按键都 readFileSync+逐条 Zod。
   private indexCache: ContentIndexFile | null = null;
   private indexCacheMtime = 0;
-  // availableContentDates 按 5 个内容根目录的 mtime 指纹缓存，避免每次都 readdir 5 个目录。
+  // availableContentDates 按内容根目录的 mtime 指纹缓存，避免每次都重新扫描。
   private datesCache: string[] | null = null;
   private datesFingerprint = "";
   // 每日期的搜索索引条目，按 TTL 复用；显式 refreshDate 立即刷新。
@@ -106,7 +106,7 @@ export class ContentIndexStore {
     const stripOpenmindPrefix = (rel: string) => rel.replace(/^openmind\/+/, "");
     const dateRoots = CONTENT_DATE_ROOTS.map((rel) => path.join(this.repoRoot, stripOpenmindPrefix(rel)));
     const fileRoots = CONTENT_FILE_ROOTS.map((rel) => path.join(this.repoRoot, stripOpenmindPrefix(rel)));
-    // 指纹 = 5 个根目录的 mtimeMs；新建/删除日期目录或 dated 文件才会变，故新增当天内容（已有日期下）不会误失效。
+    // 新建或删除日期目录、按日期命名的文件会改变根目录 mtime。
     const fingerprint = [...dateRoots, ...fileRoots]
       .map((root) => { try { return fs.statSync(root).mtimeMs; } catch { return 0; } })
       .join(",");
@@ -221,7 +221,7 @@ export class ContentIndexStore {
         const items: Record<string, IndexedContent> = {};
         for (const [relativePath, value] of Object.entries(raw.items as Record<string, unknown>)) {
           const parsed = IndexedContentSchema.safeParse(value);
-          if (isLegacyCreativePath(relativePath) || parsed.success && isLegacyCreativePath(parsed.data.path)) {
+          if (isRetiredContentPath(relativePath) || parsed.success && isRetiredContentPath(parsed.data.path)) {
             this.indexDirty = true;
             continue;
           }

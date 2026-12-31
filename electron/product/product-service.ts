@@ -57,8 +57,7 @@ export class ProductService {
       path.join(this.openmindRoot, "article", date),
       path.join(this.openmindRoot, "reddit", date),
       path.join(this.openmindRoot, "post", date),
-      path.join(this.openmindRoot, "daily-summary"),
-      path.join(this.openmindRoot, "daily-topic")
+      path.join(this.openmindRoot, "daily-summary")
     ]) {
       parts.push(this.newestFileMtime(p));
     }

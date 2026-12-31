@@ -16,10 +16,8 @@ writeFixture("openmind/article/20260610/x_fixture.md", "# Integration X post\n\n
 writeFixture("openmind/post/20260610/posts.json", `${JSON.stringify([{ id: "fixture-post" }], null, 2)}\n`);
 writeFixture("openmind/reddit/20260610/reddit.md", "# Integration Reddit item\n");
 writeFixture("openmind/daily-summary/20260610_daily_summary.md", "# Integration summary\n");
-writeFixture(
-  "openmind/creative/01-内容生产/选题管理/ai_topic_2026-06-11.md",
-  "## 1. 今日最推荐\n\n**Integration topic**\n\nFixture topic body.\n\n## 2. 小红书\n"
-);
+const archivedNote = "openmind/archive/research-notes.md";
+writeFixture(archivedNote, "# Research notes\n\nArchived material.\n");
 writeFixture(
   "openmind/creative/01-内容生产/文稿库/02-制作中/20260610-fixture/manifest.json",
   `${JSON.stringify({
@@ -73,6 +71,7 @@ try {
   assert(posts.some((file) => file.name.startsWith("x_")), "X markdown posts were not included in the post listing");
   const preview = content.readContent(articles[0].path);
   assert(preview.content.length > 0, "Content preview could not be read");
+  assert(content.readContent(archivedNote).content.includes("Archived material."), "Archived notes must remain readable");
 
   const legacyDraft = "openmind/creative/01-内容生产/文稿库/02-制作中/20260610-fixture/topic-brief.md";
   assert(content.readContent(legacyDraft).content.includes("Integration project"), "Legacy drafts must remain readable");
